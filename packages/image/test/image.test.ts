@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { imageInfo } from "@keyform/core";
 import { cutBackground, hasTransparency, pictureScene, shrink, splitPicture, upright, type Pixels } from "../src/index.js";
 import { decodeImage, encodeJpeg, encodePng, preparePicture } from "../src/node.js";
+import { loopArea } from "../src/outline.js";
 
 type Rgba = [number, number, number, number];
 function draw(width: number, height: number, color: (x: number, y: number) => Rgba): Pixels {
@@ -135,7 +136,7 @@ describe("splitPicture", () => {
     expect(r.parts.map((p) => [p.id, p.kind])).toEqual([["background", "shape"], ["blue-1", "shape"], ["yellow-1", "shape"], ["red-1", "shape"]]);
     expect(r).toMatchObject({ width: 200, height: 160, margin: 0, removedBackground: null });
     // Circles are circles, and squares have four straight sides.
-    expect(r.svg).toMatch(/id="yellow-1" fill="#ffc800" d="M110 80A30 30 0 1 1 50 80A30 30/);
+    expect(r.svg).toMatch(/id="yellow-1" fill="#ffc800" d="M110 80A30 30 0 1 0 50 80A30 30/);
     expect(r.svg.match(/id="blue-1"[^>]* d="([^"]+)"/)![1]).toMatch(/^M[\d. ]+(L[\d. ]+){4}Z$/);
   });
 
@@ -185,6 +186,27 @@ describe("splitPicture", () => {
     const r = splitPicture(o, { removeBackground: true })!;
     expect(r.parts).toHaveLength(1);
     expect(r.svg.match(/A/g)!.length).toBe(4); // an outer and an inner circle
+    // Drawn in opposite directions. In the same one, the hole would be filled in.
+    const ways = [...r.svg.matchAll(/A[\d.]+ [\d.]+ 0 1 ([01])/g)].map((m) => m[1]);
+    expect(ways[0]).toBe(ways[1]);
+    expect(ways[2]).toBe(ways[3]);
+    expect(ways[0]).not.toBe(ways[2]);
+  });
+
+  it("keeps a hole open when only the hole or only the outside is round", () => {
+    // Which way around a shape is drawn: arcs say so themselves, for the rest the corners do.
+    const way = (d: string) => {
+      const arc = d.match(/A[\d.]+ [\d.]+ 0 1 ([01])/);
+      if (arc) return arc[1] === "1";
+      return loopArea([...d.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])])) > 0;
+    };
+    const square = (r: number) => box(150 - r, 100 - r, 150 + r, 100 + r);
+    for (const [outside, hole] of [[circle(150, 100, 20), square(8)], [square(20), circle(150, 100, 9)]] as const) {
+      const r = splitPicture(soft(300, 200, WHITE, [{ inside: (x, y) => outside(x, y) && !hole(x, y), color: flat(20, 30, 60) }]), { removeBackground: true })!;
+      const loops = r.svg.match(/M[^MZ]*Z/g)!;
+      expect(loops).toHaveLength(2);
+      expect(way(loops[0]!)).not.toBe(way(loops[1]!));
+    }
   });
 
   describe("keeps the ends of letter strokes sharp, also in a JPEG", () => {
