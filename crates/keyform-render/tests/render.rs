@@ -87,6 +87,21 @@ fn reuses_a_loaded_animation() {
 }
 
 #[test]
+fn draws_on_many_threads_at_once() {
+    let expected = render_frame(CHECKMARK, 1.15, &transparent()).unwrap();
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                for _ in 0..25 {
+                    let img = render_frame(CHECKMARK, 1.15, &transparent()).unwrap();
+                    assert_eq!(img, expected);
+                }
+            });
+        }
+    });
+}
+
+#[test]
 fn contact_sheet_layout() {
     let opts = SheetOptions {
         count: 4,
