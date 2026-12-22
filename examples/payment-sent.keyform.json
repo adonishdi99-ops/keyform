@@ -1,0 +1,263 @@
+{
+  "keyform": 1,
+  "name": "Payment sent",
+  "size": [
+    320,
+    200
+  ],
+  "fps": 60,
+  "duration": 1.6,
+  "layers": [
+    {
+      "id": "card",
+      "transform": {
+        "position": [
+          {
+            "t": 0,
+            "v": [
+              0,
+              30
+            ],
+            "ease": "out-cubic"
+          },
+          {
+            "t": 0.5,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.3,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            160,
+            100
+          ],
+          "size": [
+            280,
+            160
+          ],
+          "radius": 20
+        }
+      ],
+      "fill": {
+        "color": "#ffffff"
+      },
+      "stroke": {
+        "color": "#e5e7eb",
+        "width": 2
+      }
+    },
+    {
+      "id": "badge",
+      "transform": {
+        "anchor": [
+          80,
+          100
+        ],
+        "position": [
+          80,
+          100
+        ],
+        "scale": [
+          {
+            "t": 0.25,
+            "v": 0,
+            "ease": "out-back"
+          },
+          {
+            "t": 0.7,
+            "v": 100
+          },
+          {
+            "t": 1.05,
+            "v": 100,
+            "ease": "out-quad"
+          },
+          {
+            "t": 1.21,
+            "v": 108,
+            "ease": "in-out-quad"
+          },
+          {
+            "t": 1.45,
+            "v": 100
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.25,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.43,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "center": [
+            80,
+            100
+          ],
+          "size": [
+            72,
+            72
+          ]
+        }
+      ],
+      "fill": {
+        "color": "#22c55e"
+      }
+    },
+    {
+      "id": "check",
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M64 101 L76 113 L97 89"
+        }
+      ],
+      "stroke": {
+        "color": "#ffffff",
+        "width": 8
+      },
+      "trim": {
+        "end": [
+          {
+            "t": 0.55,
+            "v": 0,
+            "ease": "in-out-cubic"
+          },
+          {
+            "t": 0.95,
+            "v": 100
+          }
+        ]
+      },
+      "parent": "badge"
+    },
+    {
+      "id": "line1",
+      "transform": {
+        "position": [
+          {
+            "t": 0.35,
+            "v": [
+              20,
+              0
+            ],
+            "ease": "out-cubic"
+          },
+          {
+            "t": 0.85,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.35,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.65,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            195,
+            84
+          ],
+          "size": [
+            120,
+            14
+          ],
+          "radius": 7
+        }
+      ],
+      "fill": {
+        "color": "#111827"
+      }
+    },
+    {
+      "id": "line2",
+      "transform": {
+        "position": [
+          {
+            "t": 0.43,
+            "v": [
+              20,
+              0
+            ],
+            "ease": "out-cubic"
+          },
+          {
+            "t": 0.93,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.43,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.73,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "rect",
+          "center": [
+            175,
+            112
+          ],
+          "size": [
+            80,
+            12
+          ],
+          "radius": 6
+        }
+      ],
+      "fill": {
+        "color": "#d1d5db"
+      }
+    }
+  ]
+}

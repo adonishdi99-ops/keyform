@@ -1,0 +1,35 @@
+{
+  "name": "@keyform/renderer",
+  "version": "0.1.0",
+  "description": "Render frames and contact sheets of Lottie animations",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adonishdi99-ops/keyform.git",
+    "directory": "packages/renderer"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@keyform/core": "workspace:*",
+    "@keyform/lottie": "workspace:*",
+    "lottie-web": "^5.13.0",
+    "playwright-core": "^1.66.1"
+  },
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "@keyform/image": "workspace:*",
+    "@keyform/svg": "workspace:*"
+  }
+}

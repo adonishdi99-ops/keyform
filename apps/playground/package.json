@@ -1,0 +1,21 @@
+{
+  "name": "@keyform/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/inter": "^5.3.2",
+    "@keyform/core": "workspace:*",
+    "@keyform/image": "workspace:*",
+    "@keyform/lottie": "workspace:*",
+    "@keyform/svg": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

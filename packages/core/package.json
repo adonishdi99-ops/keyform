@@ -1,0 +1,30 @@
+{
+  "name": "@keyform/core",
+  "version": "0.1.0",
+  "description": "The Keyform scene format: schema, validation, easings, edits and motion presets",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adonishdi99-ops/keyform.git",
+    "directory": "packages/core"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "svgpath": "^2.7.3",
+    "zod": "^4.6.7"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

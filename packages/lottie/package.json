@@ -1,0 +1,30 @@
+{
+  "name": "@keyform/lottie",
+  "version": "0.1.0",
+  "description": "Compile Keyform scenes to Lottie and .lottie files, and check what each player supports",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adonishdi99-ops/keyform.git",
+    "directory": "packages/lottie"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@keyform/core": "workspace:*",
+    "fflate": "^0.8.4"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

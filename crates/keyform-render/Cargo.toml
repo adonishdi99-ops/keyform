@@ -1,0 +1,21 @@
+[package]
+name = "keyform-render"
+version = "0.1.0"
+description = "Fast native Lottie frame and contact sheet renderer for Keyform, built on dotlottie-rs (ThorVG)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "keyform_render"
+path = "src/lib.rs"
+
+[[bin]]
+name = "keyform-render"
+path = "src/main.rs"
+
+[dependencies]
+dotlottie-rs = { version = "0.1.62", default-features = false, features = ["tvg", "tvg-cpu", "tvg-threads", "tvg-png", "tvg-jpg"] }
+png = "0.17"
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }

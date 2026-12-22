@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">
+  <title>Keyform example logo</title>
+  <style>
+    .brand { fill: #6366f1 }
+    .ink { fill: none; stroke: #ffffff; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round }
+  </style>
+  <g id="mark" transform="translate(20 20)">
+    <rect class="brand" width="80" height="80" rx="20"/>
+    <path id="k-stem" class="ink" d="M28 20 V60"/>
+    <path id="k-arms" class="ink" d="M54 20 L30 40 L54 60"/>
+    <circle id="dot" cx="64" cy="64" r="6" fill="#f472b6"/>
+  </g>
+  <g id="wordmark" fill="#111827">
+    <rect id="bar1" x="120" y="38" width="96" height="14" rx="7"/>
+    <rect id="bar2" x="120" y="62" width="64" height="12" rx="6" fill="#9ca3af"/>
+  </g>
+  <text x="120" y="110">Keyform</text>
+</svg>

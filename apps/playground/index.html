@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Keyform playground</title>
+<meta name="claude:search" content="A browser playground for Keyform, a motion design tool for agents that makes Lottie animations. Import a photo, PNG, JPG or SVG, ask AI to animate it or add motions like pop-in and slide-in yourself, and drag the layers on a timeline to change when they move. Exports Lottie. Like a tiny After Effects for app animations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2300a862%27/%3E%3Cpath d=%27M11 8v16M22 8l-10 8 10 8%27 stroke=%27white%27 stroke-width=%273.5%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 3.6v12.8a.8.8 0 0 0 1.2.7l10.3-6.4a.8.8 0 0 0 0-1.4L7.2 2.9a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><rect x="4.5" y="3" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="11.5" y="3" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-start" viewBox="0 0 20 20"><path d="M5 4v12M15.5 4.8v10.4L7.8 10z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 20 20"><path d="M13.5 2.5 16.5 5.5l-3 3M16 5.5H7A4 4 0 0 0 3 9.5v.5M6.5 17.5l-3-3 3-3M4 14.5h9a4 4 0 0 0 4-4V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.5 4.5 0 0 1 0 9H8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="m13 4 3.5 3.5L13 11M16 7.5H8.5a4.5 4.5 0 0 0 0 9H12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-full" viewBox="0 0 20 20"><path d="M7.5 3.5h-4v4M12.5 3.5h4v4M7.5 16.5h-4v-4M12.5 16.5h4v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 20 20"><path d="M10 16V4.5M5 9.2l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</svg>
+
+<claude-header class="top">
+  <h1 class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#00a862"/><path d="M11 8v16M22 8l-10 8 10 8" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Keyform</span></h1>
+  <div class="top-controls">
+    <label class="sr" for="example">Scene</label>
+    <select id="example"></select>
+    <button type="button" id="importBtn">Import</button>
+    <button type="button" id="exportBtn" class="primary">Export</button>
+    <!-- No accept filter: phones then open the Files app, not the photo gallery. -->
+    <input type="file" id="svgfile" hidden>
+    <input type="file" id="imagefile" accept="image/*" hidden>
+  </div>
+</claude-header>
+
+<main class="app" id="app" data-tab="animate">
+  <section class="stage" id="stage" aria-label="Preview">
+    <div class="canvas" id="canvas">
+      <div class="frame" id="frame" data-bg="checker">
+        <div id="player" class="player" role="img" aria-label="Animation preview"></div>
+        <div id="outline" class="outline" hidden></div>
+        <p class="loading" id="loading">Loading the player…</p>
+        <div class="flash" id="flash" aria-hidden="true"><svg class="when-paused"><use href="#i-pause"/></svg><svg class="when-playing"><use href="#i-play"/></svg></div>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="group">
+        <button type="button" class="icon" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+        <button type="button" class="icon" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg><use href="#i-redo"/></svg></button>
+      </div>
+      <div class="group middle">
+        <button type="button" class="icon" id="toStart" aria-label="Back to the start" title="Back to the start (Home)"><svg><use href="#i-start"/></svg></button>
+        <button type="button" class="play" id="play" aria-label="Pause" data-playing="true"><svg class="when-paused"><use href="#i-play"/></svg><svg class="when-playing"><use href="#i-pause"/></svg></button>
+        <button type="button" class="icon toggle" id="loop" aria-label="Loop" aria-pressed="true" title="Loop (L)"><svg><use href="#i-loop"/></svg></button>
+        <p class="clock"><output id="time">0.00</output> <span id="length"></span></p>
+      </div>
+      <div class="group end">
+        <fieldset class="backdrops" aria-label="Background">
+          <label title="Checkerboard"><input type="radio" name="bg" value="checker" checked aria-label="Checkerboard"></label>
+          <label title="White"><input type="radio" name="bg" value="white" aria-label="White"></label>
+          <label title="Dark"><input type="radio" name="bg" value="dark" aria-label="Dark"></label>
+        </fieldset>
+        <label class="sr" for="speed">Speed</label>
+        <select id="speed" class="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <button type="button" class="icon" id="fullscreen" aria-label="Full screen" title="Full screen (F)"><svg><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="timeline" aria-label="Timeline">
+    <div class="ruler">
+      <p id="meta" class="meta"></p>
+      <div class="ruler-area">
+        <div id="ticks" class="ticks" aria-hidden="true"></div>
+        <input type="range" id="scrub" min="0" max="2000" value="0" step="1" aria-label="Time">
+      </div>
+    </div>
+    <div class="rows" id="panel-timeline" role="tabpanel" aria-label="Layers">
+      <div class="rows-in">
+        <div id="rows"></div>
+        <div class="rows-line" aria-hidden="true"><i data-playhead></i></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <div class="tab-pill" id="tabPill" role="presentation"></div>
+      <button type="button" role="tab" id="tab-ask" aria-selected="false" aria-controls="panel-ask">Ask AI</button>
+      <button type="button" role="tab" id="tab-timeline" aria-selected="false" aria-controls="panel-timeline" class="narrow-only">Timeline</button>
+      <button type="button" role="tab" id="tab-animate" aria-selected="true" aria-controls="panel-animate">Motions</button>
+      <button type="button" role="tab" id="tab-json" aria-selected="false" aria-controls="panel-json">JSON</button>
+    </div>
+
+    <div role="tabpanel" id="panel-ask" class="ask" aria-labelledby="tab-ask" hidden>
+      <div id="chat" class="chat" aria-live="polite">
+        <div class="hello" id="hello">
+          <h2>Say what should move</h2>
+          <p>Use your own words. The AI looks at your picture, animates it, and you watch it play.</p>
+        </div>
+      </div>
+      <form id="connect" class="connect scroll" hidden>
+        <div class="hello">
+          <h2>Connect your AI</h2>
+          <p>Use your own key, or a model running on this computer.</p>
+        </div>
+        <label class="field">AI <select id="aiProvider"></select></label>
+        <label class="field" id="aiUrlField">Address <input type="url" id="aiUrl" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+        <div id="aiKeyFields">
+          <label class="field"><span id="aiKeyLabel">API key</span> <input type="password" id="aiKey" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+          <a id="aiKeyLink" target="_blank" rel="noopener">Get a key</a>
+        </div>
+        <div id="aiModelFields" hidden>
+          <label class="field">Model <input type="text" id="aiModel" list="aiModels" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+          <datalist id="aiModels"></datalist>
+          <p id="aiModelHint" class="hint"></p>
+        </div>
+        <label class="dd-check" id="aiRememberField"><input type="checkbox" id="aiRemember"> Remember the key in this browser. Leave it off on a shared computer.</label>
+        <p id="aiError" class="error" role="alert"></p>
+        <div class="actions"><button type="submit" id="aiConnect" class="primary">Connect</button><button type="button" id="aiForget">Disconnect</button><button type="button" id="aiCancel">Cancel</button></div>
+        <p id="aiPrivacy" class="hint"></p>
+        <p class="hint">Already use Claude Code, Codex, Cursor or Antigravity? Keyform works inside them too. <a href="https://github.com/adonishdi99-ops/keyform#use-it-with-your-ai" target="_blank" rel="noopener">How to set it up</a></p>
+      </form>
+      <form id="askForm" class="ask-form">
+        <div class="composer">
+          <label class="sr" for="prompt">What should move?</label>
+          <textarea id="prompt" rows="1" enterkeyhint="send"></textarea>
+          <button type="submit" id="askSend" class="send" aria-label="Send" title="Send (Enter)"><svg class="when-idle"><use href="#i-send"/></svg><svg class="when-busy"><use href="#i-stop"/></svg></button>
+        </div>
+        <div class="suggest" id="suggest"></div>
+        <p id="askStatus" class="hint"></p>
+        <p id="askModel" class="hint ask-model" hidden><span></span><button type="button" class="link" id="aiChange">Change</button></p>
+      </form>
+    </div>
+
+    <div role="tabpanel" id="panel-animate" class="scroll" aria-labelledby="tab-animate">
+      <section>
+        <h2>What happens</h2>
+        <ol id="steps" class="steps"></ol>
+        <button type="button" id="animateAll" class="wide">Animate everything</button>
+      </section>
+      <form id="presetForm">
+        <h2>Add a motion</h2>
+        <div id="motions"></div>
+        <p id="presetAbout" class="hint"></p>
+        <fieldset>
+          <legend class="split"><span>To which layers, in what order</span><button type="button" id="pickAll" class="link">All</button></legend>
+          <div id="layerChips" class="chips"></div>
+        </fieldset>
+        <div class="fields" id="extraOptions">
+          <label>Starts at <span class="unit"><input type="number" id="start" value="0" min="0" step="0.05" inputmode="decimal"> s</span></label>
+          <label>Takes <span class="unit"><input type="number" id="duration" min="0.05" step="0.05" inputmode="decimal"> s</span></label>
+          <label id="staggerField">Between layers <span class="unit"><input type="number" id="stagger" value="0.1" min="0" step="0.05" inputmode="decimal"> s</span></label>
+          <label data-for="slide-in slide-out stretch-in">Direction <select id="direction"><option value="down">Down</option><option value="up">Up</option><option value="left">Left</option><option value="right">Right</option></select></label>
+          <label data-for="slide-in slide-out float">Distance <span class="unit"><input type="number" id="distance" min="1" step="1" placeholder="auto" inputmode="decimal"> px</span></label>
+          <label data-for="spin">Turns <span class="unit"><input type="number" id="turns" value="1" step="0.25" inputmode="decimal"></span></label>
+          <label data-for="pulse shake zoom-in">Amount <span class="unit"><input type="number" id="amount" min="1" step="1" placeholder="auto" inputmode="decimal"></span></label>
+          <label data-for="pulse shake float">Times <span class="unit"><input type="number" id="count" min="1" max="20" step="1" placeholder="auto" inputmode="numeric"></span></label>
+        </div>
+        <button type="submit" class="primary wide">Add motion</button>
+        <p id="presetError" class="error" role="alert"></p>
+      </form>
+    </div>
+
+    <div role="tabpanel" id="panel-json" class="json" aria-labelledby="tab-json" hidden>
+      <label class="sr" for="json">Scene JSON</label>
+      <textarea id="json" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <p id="jsonState" class="hint" role="status"></p>
+      <ul id="jsonIssues" class="issues"></ul>
+      <div class="actions"><button type="button" id="applyJson" class="primary">Apply</button><button type="button" id="formatJson">Tidy up</button><button type="button" id="copyScene">Copy</button></div>
+    </div>
+  </aside>
+</main>
+
+<p id="notice" class="toast" role="status"></p>
+<div id="drop" class="drop" hidden><p>Drop your picture or SVG</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js" integrity="sha512-jEnuDt6jfecCjthQAJ+ed0MTVA++5ZKmlUcmDGBv2vUI/REn6FuIdixLNnQT+vKusE2hhTk2is3cFvv5wA+Sgg==" crossorigin="anonymous"></script>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

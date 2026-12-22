@@ -1,0 +1,31 @@
+{
+  "name": "keyform-monorepo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "test": "pnpm build && vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "render": "node scripts/render.mjs",
+    "compile": "node scripts/compile.mjs",
+    "renderer:download": "node scripts/fetch-renderer.mjs",
+    "mcp": "node packages/mcp/bin/keyform-mcp.mjs",
+    "playground": "pnpm --filter @keyform/playground dev",
+    "playground:build": "pnpm --filter @keyform/playground build",
+    "build": "tsc -b packages/core packages/lottie packages/svg packages/image packages/renderer packages/mcp",
+    "prepare": "pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@keyform/core": "workspace:*",
+    "@keyform/lottie": "workspace:*",
+    "@keyform/renderer": "workspace:*"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "@keyform/svg",
+  "version": "0.1.0",
+  "description": "Turn SVG files into Keyform scenes",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adonishdi99-ops/keyform.git",
+    "directory": "packages/svg"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@keyform/core": "workspace:*",
+    "color-name": "^2.1.1",
+    "fast-xml-parser": "^5.12.1",
+    "opentype.js": "^2.0.2",
+    "svgpath": "^2.7.3"
+  },
+  "devDependencies": {
+    "@types/color-name": "^2.0.0",
+    "@keyform/image": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

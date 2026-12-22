@@ -1,0 +1,77 @@
+# Builds the native renderer for every platform. The release uses it, and pull
+# requests that touch the Rust code, so a release never finds out first.
+name: Native renderer
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "Cargo.*"
+      - ".github/workflows/native.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu there is, so the result also runs on older systems.
+          - name: Linux
+            os: ubuntu-22.04
+            targets: linux-x64=x86_64-unknown-linux-gnu linux-arm64=aarch64-unknown-linux-gnu
+          - name: macOS
+            os: macos-latest
+            targets: darwin-arm64=aarch64-apple-darwin darwin-x64=x86_64-apple-darwin
+          - name: Windows
+            os: windows-latest
+            targets: win32-x64=x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGETS: ${{ matrix.targets }}
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: native-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y g++-aarch64-linux-gnu qemu-user
+      - name: Build, and draw a frame with each
+        run: |
+          mkdir -p out
+          for pair in $TARGETS; do
+            platform=${pair%%=*} target=${pair#*=} exe= run=
+            case $platform in
+              win32-*) exe=.exe ;;
+              linux-arm64) export CXX=aarch64-linux-gnu-g++; run="qemu-aarch64 -L /usr/aarch64-linux-gnu" ;;
+              darwin-x64) softwareupdate --install-rosetta --agree-to-license || true ;;
+            esac
+            rustup target add "$target"
+            cargo build --release --target "$target"
+            cp "target/$target/release/keyform-render$exe" "out/keyform-render-$platform$exe"
+            $run "out/keyform-render-$platform$exe" crates/keyform-render/tests/fixtures/checkmark.lottie.json --at 0.5 -o frame.png
+            test -s frame.png
+          done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renderer-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error

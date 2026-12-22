@@ -1,0 +1,78 @@
+# Publishes the version in packages/mcp/package.json: the native renderers on
+# GitHub Releases, and everything on npm if the repository has an NPM_TOKEN secret.
+# Start it by hand (Actions > Release > Run workflow), or by pushing a v* tag.
+# Running it again for the same version finishes what's missing.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+
+  release:
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: renderer-*
+          path: renderers
+          merge-multiple: true
+      - name: Check the version
+        run: |
+          version=v$(node -p "require('./packages/mcp/package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the packages are $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - name: Test with the renderer that's about to be released
+        run: |
+          mkdir -p packages/renderer/bin
+          install -m 755 renderers/keyform-render-linux-x64 packages/renderer/bin/keyform-render
+          pnpm test
+      - run: node scripts/prepare-npm.mjs renderers
+      - name: Publish on GitHub
+        run: |
+          (cd renderers && sha256sum keyform-render-* > SHA256SUMS)
+          gh release view "$VERSION" >/dev/null 2>&1 ||
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "Keyform $VERSION" --generate-notes
+          gh release upload "$VERSION" renderers/* --clobber
+      - name: Publish on npm
+        if: env.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          while read -r name; do
+            package=$(node -p "const p = require('./out/npm/$name/package.json'); p.name + '@' + p.version")
+            if npm view "$package" version >/dev/null 2>&1; then
+              echo "$package is already on npm"
+            else
+              npm publish "./out/npm/$name" --access public
+            fi
+          done < out/npm/order.txt
+      - if: env.NPM_TOKEN == ''
+        run: echo "::notice::Not published on npm, because the repository has no NPM_TOKEN secret."

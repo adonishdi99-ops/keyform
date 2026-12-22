@@ -1,0 +1,40 @@
+{
+  "name": "@keyform/image",
+  "version": "0.1.0",
+  "description": "Turn PNG and JPG pictures into Keyform scenes",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adonishdi99-ops/keyform.git",
+    "directory": "packages/image"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    }
+  },
+  "dependencies": {
+    "@keyform/core": "workspace:*",
+    "fflate": "^0.8.4",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

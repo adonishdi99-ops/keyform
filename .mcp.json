@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "keyform": {
+      "command": "node",
+      "args": [
+        "packages/mcp/bin/keyform-mcp.mjs"
+      ]
+    }
+  }
+}

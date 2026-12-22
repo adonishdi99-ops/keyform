@@ -1,0 +1,274 @@
+{
+  "keyform": 1,
+  "name": "Logo reveal",
+  "size": [
+    480,
+    240
+  ],
+  "fps": 60,
+  "duration": 1.6,
+  "layers": [
+    {
+      "id": "mark",
+      "transform": {
+        "anchor": [
+          120,
+          120
+        ],
+        "position": [
+          120,
+          120
+        ],
+        "scale": [
+          {
+            "t": 0,
+            "v": 0,
+            "ease": "out-back"
+          },
+          {
+            "t": 0.5,
+            "v": 100
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.2,
+            "v": 100
+          }
+        ]
+      },
+      "type": "null"
+    },
+    {
+      "id": "rect-1",
+      "parent": "mark",
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M80 40H160A40 40 0 0 1 200 80V160A40 40 0 0 1 160 200H80A40 40 0 0 1 40 160V80A40 40 0 0 1 80 40Z"
+        }
+      ],
+      "fill": {
+        "color": "#6366f1"
+      }
+    },
+    {
+      "id": "k-stem",
+      "parent": "mark",
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M96 80V160"
+        }
+      ],
+      "stroke": {
+        "color": "#ffffff",
+        "width": 20,
+        "cap": "round",
+        "join": "round"
+      },
+      "trim": {
+        "end": [
+          {
+            "t": 0.3,
+            "v": 0,
+            "ease": "in-out-cubic"
+          },
+          {
+            "t": 0.7,
+            "v": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "k-arms",
+      "parent": "mark",
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M148 80L100 120 148 160"
+        }
+      ],
+      "stroke": {
+        "color": "#ffffff",
+        "width": 20,
+        "cap": "round",
+        "join": "round"
+      },
+      "trim": {
+        "end": [
+          {
+            "t": 0.45,
+            "v": 0,
+            "ease": "in-out-cubic"
+          },
+          {
+            "t": 0.85,
+            "v": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "dot",
+      "parent": "mark",
+      "transform": {
+        "anchor": [
+          168,
+          168
+        ],
+        "position": [
+          168,
+          168
+        ],
+        "scale": [
+          {
+            "t": 0.75,
+            "v": 0,
+            "ease": "out-back"
+          },
+          {
+            "t": 1.1,
+            "v": 100
+          },
+          {
+            "t": 1.15,
+            "v": 100,
+            "ease": "out-quad"
+          },
+          {
+            "t": 1.29,
+            "v": 125,
+            "ease": "in-out-quad"
+          },
+          {
+            "t": 1.5,
+            "v": 100
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.75,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.89,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M156 168A12 12 0 1 0 180 168 12 12 0 1 0 156 168Z"
+        }
+      ],
+      "fill": {
+        "color": "#f472b6"
+      }
+    },
+    {
+      "id": "wordmark",
+      "type": "null"
+    },
+    {
+      "id": "bar1",
+      "parent": "wordmark",
+      "transform": {
+        "position": [
+          {
+            "t": 0.45,
+            "v": [
+              -24,
+              0
+            ],
+            "ease": "out-cubic"
+          },
+          {
+            "t": 0.95,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.45,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.75,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M254 76H418A14 14 0 0 1 432 90V90A14 14 0 0 1 418 104H254A14 14 0 0 1 240 90V90A14 14 0 0 1 254 76Z"
+        }
+      ],
+      "fill": {
+        "color": "#111827"
+      }
+    },
+    {
+      "id": "bar2",
+      "parent": "wordmark",
+      "transform": {
+        "position": [
+          {
+            "t": 0.55,
+            "v": [
+              -24,
+              0
+            ],
+            "ease": "out-cubic"
+          },
+          {
+            "t": 1.05,
+            "v": [
+              0,
+              0
+            ]
+          }
+        ],
+        "opacity": [
+          {
+            "t": 0.55,
+            "v": 0,
+            "ease": "out-quad"
+          },
+          {
+            "t": 0.85,
+            "v": 100
+          }
+        ]
+      },
+      "type": "shape",
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M252 124H356A12 12 0 0 1 368 136V136A12 12 0 0 1 356 148H252A12 12 0 0 1 240 136V136A12 12 0 0 1 252 124Z"
+        }
+      ],
+      "fill": {
+        "color": "#9ca3af"
+      }
+    }
+  ]
+}

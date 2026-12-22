@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Work with whichever pnpm is installed. Downloading the pinned one first fails
+# on some setups ("Failed to switch pnpm to v10.28.0").
+managePackageManagerVersions: false

@@ -1,0 +1,39 @@
+{
+  "keyform": 1,
+  "name": "Success checkmark",
+  "size": [200, 200],
+  "fps": 60,
+  "duration": 1.2,
+  "layers": [
+    {
+      "id": "circle",
+      "type": "shape",
+      "shapes": [{ "type": "ellipse", "center": [100, 100], "size": [160, 160] }],
+      "fill": { "color": "#22c55e" },
+      "transform": {
+        "anchor": [100, 100],
+        "position": [100, 100],
+        "scale": [
+          { "t": 0, "v": 0, "ease": "out-back" },
+          { "t": 0.45, "v": 100, "ease": "hold" },
+          { "t": 0.8, "v": 100, "ease": "out-quad" },
+          { "t": 0.92, "v": 108, "ease": "in-out" },
+          { "t": 1.1, "v": 100 }
+        ]
+      }
+    },
+    {
+      "id": "check",
+      "type": "shape",
+      "shapes": [{ "type": "path", "d": "M62 102 L88 128 L140 76" }],
+      "stroke": { "color": "#ffffff", "width": 14, "cap": "round", "join": "round" },
+      "trim": {
+        "end": [
+          { "t": 0.3, "v": 0, "ease": "out-cubic" },
+          { "t": 0.8, "v": 100 }
+        ]
+      },
+      "parent": "circle"
+    }
+  ]
+}
