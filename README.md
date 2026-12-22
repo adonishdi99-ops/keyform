@@ -27,29 +27,20 @@ The **JSON** tab shows the scene as text, if you'd rather edit that.
 
 ## Use it with your AI
 
-Keyform runs as an MCP server on your computer. Your AI writes scenes, renders frames to look at its work, and exports Lottie files. You need [Node.js](https://nodejs.org) 22 or newer and [git](https://git-scm.com).
+Keyform runs as an MCP server on your computer. Your AI writes scenes, renders frames to look at its work, and exports Lottie files. You only need [Node.js](https://nodejs.org) 22 or newer.
 
-**1. Get Keyform**
-
-```sh
-git clone https://github.com/adonishdi99-ops/keyform.git
-cd keyform
-corepack enable
-pnpm install
-```
-
-**2. Connect it.** Replace `/path/to/keyform` with the folder you just made.
-
-Claude Code, from the folder where your animations should live:
+**1. Connect it.** Claude Code, from the folder where your animations should live:
 
 ```sh
-claude mcp add keyform -- node /path/to/keyform/packages/mcp/bin/keyform-mcp.mjs
+claude mcp add keyform -- npx -y @keyform/mcp
 ```
+
+On Windows: `claude mcp add keyform -- cmd /c npx -y @keyform/mcp`
 
 Codex:
 
 ```sh
-codex mcp add keyform --env KEYFORM_ROOT=/path/to/your/project -- node /path/to/keyform/packages/mcp/bin/keyform-mcp.mjs
+codex mcp add keyform --env KEYFORM_ROOT=/path/to/your/project -- npx -y @keyform/mcp
 ```
 
 Cursor (`.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`), Claude Desktop (`claude_desktop_config.json`) and most others:
@@ -58,8 +49,8 @@ Cursor (`.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`), C
 {
   "mcpServers": {
     "keyform": {
-      "command": "node",
-      "args": ["/path/to/keyform/packages/mcp/bin/keyform-mcp.mjs"],
+      "command": "npx",
+      "args": ["-y", "@keyform/mcp"],
       "env": { "KEYFORM_ROOT": "/path/to/your/project" }
     }
   }
@@ -68,7 +59,7 @@ Cursor (`.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`), C
 
 Using a local model? Any app that runs it and supports MCP works the same way. Pick a model that can call tools.
 
-**3. Ask.** "Make a bouncy green checkmark that draws itself in 600ms", "animate logo.svg", or "split logo.png into parts and animate it like a brand intro". Put the picture in your project folder first and use its real name.
+**2. Ask.** "Make a bouncy green checkmark that draws itself in 600ms", "animate logo.svg", or "split logo.png into parts and animate it like a brand intro". Put the picture in your project folder first and use its real name.
 
 The server only reads and writes inside `KEYFORM_ROOT` (default: the folder it starts in), and doesn't follow links out of it. This repo's `.mcp.json` already sets it up for working on Keyform itself.
 
@@ -88,9 +79,16 @@ The server only reads and writes inside `KEYFORM_ROOT` (default: the folder it s
 
 ## Try it without an AI
 
-With Keyform installed as above, you can also run it from the command line.
+Get the code, and you can also run Keyform from the command line, or change it. You need [git](https://git-scm.com) too.
 
-Rendering frames uses the fast native renderer if it's there: download it with `pnpm renderer:download` (once there's a [release](https://github.com/adonishdi99-ops/keyform/releases)), or build it with [Rust](https://rustup.rs) (`cargo build --release`). Otherwise it uses Google Chrome or Microsoft Edge, whichever is installed, with nothing to download. Set `KEYFORM_CHROMIUM` to use a specific Chrome or Chromium.
+```sh
+git clone https://github.com/adonishdi99-ops/keyform.git
+cd keyform
+corepack enable
+pnpm install
+```
+
+Rendering frames uses the fast native renderer if it's there: download it with `pnpm renderer:download`, or build it with [Rust](https://rustup.rs) (`cargo build --release`). Otherwise it uses Google Chrome or Microsoft Edge, whichever is installed, with nothing to download. Set `KEYFORM_CHROMIUM` to use a specific Chrome or Chromium.
 
 **Windows:** clone into a short path such as `C:\dev\keyform`. pnpm's nested folders can pass Windows' 260-character path limit when the repo sits deep inside your user folder.
 
@@ -140,7 +138,7 @@ Settings: `KEYFORM_RENDER_BIN` points at a specific `keyform-render` binary; `KE
 
 ### Releasing
 
-Set the same new version in every `packages/*/package.json`, merge, then run the **Release** workflow on GitHub (Actions → Release → Run workflow). It builds the native renderer for every platform, puts them in a GitHub release, and publishes to npm if the repository has an `NPM_TOKEN` secret. That token needs an npm account that owns the `keyform` organization. Once it's on npm, setting up is one line: `claude mcp add keyform -- npx -y @keyform/mcp`.
+Set the same new version in every `packages/*/package.json`, merge, then run the **Release** workflow on GitHub (Actions → Release → Run workflow). It builds the native renderer for every platform, puts them in a GitHub release, and publishes to npm if the repository has an `NPM_TOKEN` secret. That token needs an npm account that owns the `keyform` organization.
 
 ## The idea
 
@@ -153,7 +151,7 @@ Tools like After Effects were built for people with a mouse; today's AI integrat
 
 ## What's next
 
-Early days: it works, and things will still change. Planned: one-line setup from npm, text layers, launch videos made from a code repo, and an installable app. Ideas and bug reports are welcome in [issues](https://github.com/adonishdi99-ops/keyform/issues). How it's built, and why: [hand-off.md](hand-off.md) and [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
+Early days: it works, and things will still change. Planned: text layers, launch videos made from a code repo, and an installable app. Ideas and bug reports are welcome in [issues](https://github.com/adonishdi99-ops/keyform/issues). How it's built, and why: [hand-off.md](hand-off.md) and [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
 
 ## License
 

@@ -101,7 +101,7 @@ CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request.
 - **Ask AI and Download in the artifact version** need a try on claude.ai itself; the tests use a stand-in.
 
 **Next, roughly in order**
-1. **Publish to npm.** Everything is ready: create a free npm account and an organization called `keyform`, make an automation token, save it as the repository secret `NPM_TOKEN`, and run the Release workflow. This makes the code public on npm. Then switch the README's setup to `npx -y @keyform/mcp`.
+1. **Publish to npm without a saved key.** Version 0.1.1 went out with a short-lived `NPM_TOKEN`. Set up npm's trusted publishing for each of the 11 packages (repository `adonishdi99-ops/keyform`, workflow `release.yml`, direct publishing allowed), give the release job `id-token: write` and npm 11.5.1 or newer, then delete the secret. A new setup expires if nothing is published within 2 days, so do it right before a release.
 2. **Launch videos generated from a code repo** (the agreed second feature): video encoding, likely in Rust
 3. Text layers in the scene format (SVG text already becomes shapes)
 4. Try exported files in real iOS and Android apps. `check_compat` goes by the players' source code, not by running them.
