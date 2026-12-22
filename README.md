@@ -1,13 +1,11 @@
 # Keyform
 
+![A flat logo is dropped in, Keyform splits it into 19 parts, and each part moves on its own](docs/images/launch.gif)
+
 **Motion design for agents.** Describe an animation, and an AI agent builds it, renders frames to check its own work, and hands you a production-ready [Lottie](https://airbnb.io/lottie/) file.
 
 > "Make a bouncy green checkmark that draws itself in 600ms."
 > → `checkmark.lottie`, checked against what web, iOS and Android players support.
-
-![A picture of a rocket, split into 17 parts and animated in the Keyform playground](docs/images/playground.gif)
-
-*One flat PNG in. Keyform splits it into parts, brings them in one by one, and exports Lottie.*
 
 - **Works with the AI you already use:** Claude Code, Codex, Cursor, Antigravity, or anything else that supports [MCP](https://modelcontextprotocol.io).
 - **Starts from what you have:** nothing, an SVG, or a PNG or JPG that it [takes apart](docs/PICTURES.md) into pieces that move on their own.
@@ -15,6 +13,10 @@
 - **Runs on your computer.** Free, MIT licensed, no account.
 
 ## Try it in your browser
+
+![A picture of a rocket, split into 17 parts and animated in the Keyform playground](docs/images/playground.gif)
+
+*One flat PNG in. Keyform splits it into parts, brings them in one by one, and exports Lottie.*
 
 **[Open the playground](https://adonishdi99-ops.github.io/keyform/)**: import a picture or SVG, add motions, drag layers on the timeline, and download the Lottie file. In **Ask AI**, describe the motion you want, using your own API key (OpenAI, Anthropic, Google, OpenRouter, Groq and others) or a model on your computer (Ollama, LM Studio). Your pictures stay in your browser unless you use Ask AI: then your scene goes straight to the AI you picked. Its source is in [`apps/playground`](apps/playground); run it yourself with `pnpm playground`.
 
