@@ -1,6 +1,6 @@
 {
   "name": "@keyform/svg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn SVG files into Keyform scenes",
   "license": "MIT",
   "repository": {
