@@ -88,9 +88,9 @@ export function smoothPath(loop: Point[], error: number, scale = 1): string {
   const round = asEllipse(loop, error);
   if (round) {
     const { cx, cy, rx, ry } = round;
-    // Go around the way the loop does. A hole wound like the outside would be filled.
-    const half = `A${f(rx)} ${f(ry)} 0 1 ${loopArea(loop) > 0 ? 1 : 0}`;
-    return `M${pt([cx + rx, cy])}${half} ${pt([cx - rx, cy])}${half} ${pt([cx + rx, cy])}Z`;
+    // Holes run the other way around from outsides. That's what keeps them open.
+    const way = loopArea(loop) > 0 ? 1 : 0;
+    return `M${pt([cx + rx, cy])}A${f(rx)} ${f(ry)} 0 1 ${way} ${pt([cx - rx, cy])}A${f(rx)} ${f(ry)} 0 1 ${way} ${pt([cx + rx, cy])}Z`;
   }
   let cuts = findCuts(loop, error);
   let pieces = draw(loop, cuts, error);

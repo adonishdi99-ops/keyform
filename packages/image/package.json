@@ -1,6 +1,6 @@
 {
   "name": "@keyform/image",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn PNG and JPG pictures into Keyform scenes",
   "license": "MIT",
   "repository": {
