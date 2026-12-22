@@ -1,7 +1,7 @@
 // Download the prebuilt native renderer for this computer from GitHub Releases.
 // Usage: pnpm renderer:download
-// While the repository is private, GitHub wants to know who's asking: sign in with
-// the GitHub CLI (gh auth login), or set GITHUB_TOKEN.
+// No account needed. GitHub allows more downloads an hour if you sign in with the
+// GitHub CLI (gh auth login) or set GITHUB_TOKEN.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
@@ -43,12 +43,11 @@ try {
 async function get(url, accept, token) {
   const res = await fetch(url, { headers: { accept, "user-agent": "keyform", ...(token ? { authorization: `Bearer ${token}` } : {}) } });
   if (res.ok) return res;
-  if ([401, 403, 404].includes(res.status)) {
-    throw new Error(
-      token
-        ? "GitHub didn't find a release you can open. There may be none yet; build the renderer with: cargo build --release"
-        : "GitHub needs to know who you are, as the repository is private. Run `gh auth login`, or set GITHUB_TOKEN, and try again.",
-    );
+  // The release is public, so a token that's old or for something else shouldn't stop anyone.
+  if (token && [401, 403, 404].includes(res.status)) return get(url, accept);
+  if (res.status === 404) throw new Error("There's no release to download yet. Build the renderer with: cargo build --release");
+  if ([403, 429].includes(res.status)) {
+    throw new Error("GitHub allows only so many downloads an hour without an account. Try again later, or run `gh auth login` first.");
   }
   throw new Error(`GitHub answered ${res.status} ${res.statusText}. Try again later.`);
 }

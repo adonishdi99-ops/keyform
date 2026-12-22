@@ -65,7 +65,7 @@ Dependency order: core → lottie, svg, image → renderer → mcp. Build is `ts
 
 **Presets** (`core/src/presets.ts`): fade-in/out, pop-in/out, zoom-in, stretch-in, slide-in/out, draw-on/off, spin, pulse, float, shake. Options: layers (one or many, with stagger), start, duration, ease, direction, distance, turns, amount, count, origin.
 
-CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request, once GitHub Actions is allowed to run (see open items).
+CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request.
 
 ## Decisions worth knowing
 
@@ -89,7 +89,7 @@ CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request,
 
 ## The playground
 
-- `.github/workflows/pages.yml` puts it on GitHub Pages on every push to main, once the repository is public and Settings → Pages → Source is *GitHub Actions*.
+- `.github/workflows/pages.yml` puts it on GitHub Pages on every push to main. Settings → Pages → Source has to be *GitHub Actions*.
 - It can also run as a claude.ai artifact, where **Ask AI** uses the page's own AI. Everywhere else people connect their own key or local model (`src/providers.ts`, `src/connect.ts`); artifact pages can't reach other hosts, so that form isn't shown there. Built from `apps/playground` (`pnpm playground:build` → `apps/playground/dist`). Update it by republishing `dist/index.html` and `dist/assets/*` to the same artifact with mode `replace` (asset filenames change on each build). The build is `index.html`, one JS file, one CSS file and the fonts (loaded only for SVG text).
 - Declared capabilities: `downloads` (Download Lottie / scene, `.json` only), `sample` with `images: true` (Ask AI, which gets a picture of the scene), `ui: {claims: "all"}` (the header is a `<claude-header>`). Keep them when republishing.
 - Artifact limits: no service workers (so no installable PWA there), no fetch to other hosts, downloads only through the capability. GitHub Pages has none of these limits.
@@ -98,8 +98,6 @@ CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request,
 ## Open items
 
 **To confirm first**
-- **GitHub Actions has never run here**: it needs a public repository (free) or a working payment method. Until then CI, Release and Pages are untested.
-- **There's no GitHub release yet**, so `pnpm renderer:download` has nothing to fetch. The Release workflow makes one with every platform, once it can run. Until then, `keyform-render` works from `packages/renderer/bin/`, or build it with `cargo build --release`.
 - **Ask AI and Download in the artifact version** need a try on claude.ai itself; the tests use a stand-in.
 
 **Next, roughly in order**
@@ -113,6 +111,7 @@ CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request,
 **Known rough edges**
 - The Windows renderer isn't signed, so Smart App Control blocks it on some Windows 11 PCs (seen in testing). Keyform then uses the browser (`renderer/src/index.ts → AutoRenderer`). Code signing would fix it.
 - Strokes with round caps show a dot at the very start or end of `draw-on`/trim. All Lottie players draw it this way.
+- Split pictures: strokes only about 3 pixels thick, as in small copies of a logo, get slightly soft ends. `outline.ts → smoothPath` compares its drawing with the picture and puts back corners it missed. Playground scenes keep the outlines they were imported with, so import a picture again to get better ones.
 - Split pictures: touching things of the same color become one part, and what was behind a part is a guess.
 - The native renderer rounds the edges of pictures to whole pixels, so they can be a pixel off from the browser's.
 - `pnpm test` runs a build first, because the stdio test starts the real launcher from `dist/`.

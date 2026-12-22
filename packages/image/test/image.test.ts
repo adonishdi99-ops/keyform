@@ -211,6 +211,20 @@ describe("splitPicture", () => {
       for (const x of [80 - 100 / 3 - 4, 80 - 100 / 3 + 4, 80 + 100 / 3 - 4, 80 + 100 / 3 + 4]) expect(near(points, x, 130)).toBeLessThan(0.8);
     });
 
+    it("thin strokes never end in a spike, wherever they fall on the pixels", () => {
+      // Where each piece of the outline starts and ends, curves and arcs included.
+      const reached = (d: string) => [...d.matchAll(/([-\d.]+) ([-\d.]+)(?=[A-Z])/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      for (const [w, o] of [[3, 0.75], [3.5, 0.75], [4, 0.25], [4.5, 0.25]] as const) {
+        const bar = one(box(77 + o, 30 + o, 77 + o + w, 130 + o)).d;
+        for (const x of [77 + o, 77 + o + w]) for (const y of [30 + o, 130 + o]) expect(near(reached(bar), x, y), `bar ${w} at ${o}`).toBeLessThan(2);
+
+        const top = box(30 + o, 40 + o, 130 + o, 40 + o + w);
+        const stem = box(80 + o - w / 2, 42, 80 + o + w / 2, 140 + o);
+        const tee = one((x, y) => top(x, y) || stem(x, y)).d;
+        for (const x of [30 + o, 130 + o]) for (const y of [40 + o, 40 + o + w]) expect(near(reached(tee), x, y), `T ${w} at ${o}`).toBeLessThan(2);
+      }
+    });
+
     it("a thin line with round ends keeps its width", () => {
       const line = (x: number, y: number) => {
         const t = Math.max(0, Math.min(1, ((x - 30) * 100 + (y - 40) * 70) / (100 * 100 + 70 * 70)));
