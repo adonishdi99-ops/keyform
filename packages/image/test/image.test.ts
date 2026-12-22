@@ -135,7 +135,7 @@ describe("splitPicture", () => {
     expect(r.parts.map((p) => [p.id, p.kind])).toEqual([["background", "shape"], ["blue-1", "shape"], ["yellow-1", "shape"], ["red-1", "shape"]]);
     expect(r).toMatchObject({ width: 200, height: 160, margin: 0, removedBackground: null });
     // Circles are circles, and squares have four straight sides.
-    expect(r.svg).toMatch(/id="yellow-1" fill="#ffc800" d="M110 80A30 30 0 1 1 50 80A30 30/);
+    expect(r.svg).toMatch(/id="yellow-1" fill="#ffc800" d="M110 80A30 30 0 1 0 50 80A30 30/);
     expect(r.svg.match(/id="blue-1"[^>]* d="([^"]+)"/)![1]).toMatch(/^M[\d. ]+(L[\d. ]+){4}Z$/);
   });
 
@@ -185,6 +185,31 @@ describe("splitPicture", () => {
     const r = splitPicture(o, { removeBackground: true })!;
     expect(r.parts).toHaveLength(1);
     expect(r.svg.match(/A/g)!.length).toBe(4); // an outer and an inner circle
+  });
+
+  it.each([
+    ["round", 52, 52, 16, 16],
+    ["oval", 80, 52, 30, 16],
+  ])("keeps the hole in a ring, %s", (_, rx, ry, holeX, holeY) => {
+    const oval = (a: number, b: number) => (x: number, y: number) => Math.hypot((x - 500) / a, (y - 500) / b) < 1;
+    const cream: Rgba = [250, 243, 224, 255];
+    const picture = soft(1000, 1000, cream, [{ inside: (x, y) => oval(rx, ry)(x, y) && !oval(holeX, holeY)(x, y), color: flat(20, 30, 60) }]);
+    const r = splitPicture(decodeImage(encodePng(picture)))!;
+    expect(r.parts).toHaveLength(2);
+    expect(r.svg).not.toContain("fill-rule"); // so loops wound the same way would fill the hole
+    const d = r.svg.match(new RegExp(`id="${r.parts[1]!.id}"[^>]* d="([^"]+)"`))![1]!;
+    // Two loops, each two halves of an ellipse: the outside counter-clockwise, like all outsides, the hole the other way.
+    const loops = d.match(/M[^Z]+Z/g)!.map((loop) => [...loop.matchAll(/A([\d.]+) ([\d.]+) 0 1 ([01])/g)].map((m) => m.slice(1).map(Number)));
+    const sizes = [[rx, ry, 0], [holeX, holeY, 1]] as const;
+    expect(loops).toHaveLength(2);
+    loops.sort((a, b) => b[0]![0]! - a[0]![0]!).forEach((halves, i) => {
+      expect(halves).toHaveLength(2);
+      for (const [a, b, sweep] of halves) {
+        expect(Math.abs(a! - sizes[i]![0])).toBeLessThan(0.5);
+        expect(Math.abs(b! - sizes[i]![1])).toBeLessThan(0.5);
+        expect(sweep).toBe(sizes[i]![2]);
+      }
+    });
   });
 
   describe("keeps the ends of letter strokes sharp, also in a JPEG", () => {

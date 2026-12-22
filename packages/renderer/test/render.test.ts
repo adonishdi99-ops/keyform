@@ -7,7 +7,7 @@ import { BrowserRenderer, NativeRenderer, NativeStartError, browserCandidates, c
 import { importSvg } from "@keyform/svg";
 import { loadFonts } from "@keyform/svg/node";
 import { applyPreset, toDataUri } from "@keyform/core";
-import { pictureScene } from "@keyform/image";
+import { pictureScene, splitPicture } from "@keyform/image";
 import { decodeImage, encodePng } from "@keyform/image/node";
 import checkmark from "../../../examples/checkmark.keyform.json";
 
@@ -142,6 +142,41 @@ describe("an imported picture", () => {
   it.each(["pop-in", "pulse", "shake"] as const)("has room for %s", async (preset) => {
     for (const height of [60, 350]) expect(await touchesEdge(preset, height)).toBe(false);
     expect(await touchesEdge(preset, 200, 0)).toBe(true);
+  }, 60_000);
+
+  const oval = (a: number, b: number) => (x: number, y: number) => Math.hypot(x / a, y / b) < 1;
+  const square = (r: number) => (x: number, y: number) => Math.max(Math.abs(x), Math.abs(y)) < r;
+  it.each([
+    ["a circle in a circle", oval(52, 52), oval(16, 16), 4],
+    ["an oval in an oval", oval(80, 52), oval(30, 16), 4],
+    ["a circle in a square", square(52), oval(16, 16), 2],
+    ["a square in a circle", oval(52, 52), square(16), 2],
+  ])("keeps the hole in a part: %s", async (_name, outside, hole, arcs) => {
+    const SIZE = 1000; // big enough for the hole not to become a part of its own
+    const data = new Uint8ClampedArray(SIZE * SIZE * 4);
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        // Soft edges, as real pictures have.
+        let dark = 0;
+        for (const i of [0.125, 0.375, 0.625, 0.875]) {
+          for (const j of [0.125, 0.375, 0.625, 0.875]) {
+            const [u, v] = [x - SIZE / 2 + i, y - SIZE / 2 + j];
+            if (outside(u, v) && !hole(u, v)) dark += 1 / 16;
+          }
+        }
+        data.set([250 - 230 * dark, 243 - 213 * dark, 224 - 164 * dark, 255], (y * SIZE + x) * 4);
+      }
+    }
+    const split = splitPicture({ width: SIZE, height: SIZE, data })!;
+    expect(split.parts).toHaveLength(2);
+    expect(split.svg.match(/A[\d.]+ [\d.]+ 0 1 [01]/g)).toHaveLength(arcs); // two for each circle or oval
+    const { scene } = importSvg(split.svg);
+    const frame = decodeImage(await renderer.renderFrame(compileToLottie(scene), 0, { width: SIZE }));
+    expect([frame.width, frame.height]).toEqual([SIZE, SIZE]);
+    const red = (x: number, y: number) => frame.data[(y * SIZE + x) * 4]!;
+    expect(red(500, 500)).toBeGreaterThan(230); // the background, through the hole
+    expect(red(500, 466)).toBeLessThan(40); // the part itself
+    expect(red(20, 20)).toBeGreaterThan(230);
   }, 60_000);
 });
 
