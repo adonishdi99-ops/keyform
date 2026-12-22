@@ -8,6 +8,7 @@ mod image;
 
 use std::ffi::CString;
 use std::fmt;
+use std::sync::Once;
 
 use dotlottie_rs::{ColorSpace, Player};
 
@@ -139,6 +140,14 @@ impl Default for SheetOptions {
     }
 }
 
+/// Keep ThorVG running until the program ends. It shuts down when its last player
+/// closes, which frees the memory of every thread that ever drew, while the other
+/// threads still point to theirs and crash on their next frame.
+fn keep_engine_running() {
+    static STARTED: Once = Once::new();
+    STARTED.call_once(|| std::mem::forget(Player::new()));
+}
+
 /// A loaded animation that renders frames at one fixed size.
 pub struct Animation {
     player: Player,
@@ -162,6 +171,7 @@ impl Animation {
         }
         let data =
             CString::new(json).map_err(|_| Error::InvalidLottie("contains a NUL byte".into()))?;
+        keep_engine_running();
         let mut anim = Animation {
             player: Player::new(),
             buffer: vec![0; (width * height) as usize],

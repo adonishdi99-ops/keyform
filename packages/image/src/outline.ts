@@ -90,36 +90,97 @@ export function smoothPath(loop: Point[], error: number, scale = 1): string {
     const { cx, cy, rx, ry } = round;
     return `M${pt([cx + rx, cy])}A${f(rx)} ${f(ry)} 0 1 1 ${pt([cx - rx, cy])}A${f(rx)} ${f(ry)} 0 1 1 ${pt([cx + rx, cy])}Z`;
   }
-  const n = loop.length;
-  const cuts = findCuts(loop, error);
-  const next = (i: number) => cuts[(i + 1) % cuts.length]!;
+  let cuts = findCuts(loop, error);
+  let pieces = draw(loop, cuts, error);
+  // Where the drawing strays from the picture, a corner was missed, such as one of the two at
+  // the end of a thin stroke, which then comes out as a spike. Put it back.
+  // It can take more than one before the worst place gets better, so keep the best try.
+  let worst = strays(loop, cuts, pieces);
+  let least = worst?.off ?? 0;
+  let tried = cuts;
+  for (let tries = 0; worst && worst.off >= MAX_STRAY && tries < 12; tries++) {
+    tried = mend(loop, tried, worst);
+    const again = draw(loop, tried, error);
+    worst = strays(loop, tried, again);
+    if ((worst?.off ?? 0) < least) [cuts, pieces, least] = [tried, again, worst?.off ?? 0];
+  }
+
   let d = `M${pt(cuts[0]!.at)}`;
-  cuts.forEach((from, i) => {
-    const to = next(i);
-    const arc = from.arc;
-    if (arc) {
-      d += `A${f(arc.r)} ${f(arc.r)} 0 0 ${arc.sweep} ${pt(to.at)}`;
-      return;
-    }
-    if (from.line) {
-      d += `L${pt(to.at)}`;
-      return;
-    }
+  pieces.forEach((piece, i) => {
+    const to = cuts[(i + 1) % cuts.length]!.at;
+    if (piece.arc) d += `A${f(piece.arc.r)} ${f(piece.arc.r)} 0 0 ${piece.arc.sweep} ${pt(to)}`;
+    else if (piece.curves) for (const [, c1, c2, end] of piece.curves) d += `C${pt(c1)} ${pt(c2)} ${pt(end)}`;
+    else d += `L${pt(to)}`;
+  });
+  return `${d}Z`;
+}
+
+/** Well drawn shapes stay within a pixel of the outline they're made from. */
+const MAX_STRAY = 1.2;
+
+/** What's drawn from one cut to the next: part of a circle, curves, or a straight line. */
+interface Piece {
+  arc?: Arc;
+  curves?: Bezier[];
+}
+
+function draw(loop: Point[], cuts: Cut[], error: number): Piece[] {
+  return cuts.map((from, i): Piece => {
+    const to = cuts[(i + 1) % cuts.length]!;
+    if (from.arc) return { arc: from.arc };
+    if (from.line) return {};
     const run = runBetween(loop, from.i, to.i);
     const length = run.length - 1;
     run[0] = from.at;
     run[length] = to.at;
     // Pictures round corners off a little, so leave out the points right next to one.
     const inner = run.filter((p, k) => k === 0 || k === length || ((!from.sharp || dist(p, from.at) > 1.6) && (!to.sharp || dist(p, to.at) > 1.6)));
-    if (straight(inner, error * (from.sharp && to.sharp ? 0.9 : 0.45))) {
-      d += `L${pt(to.at)}`;
-      return;
-    }
+    if (straight(inner, error * (from.sharp && to.sharp ? 0.9 : 0.45))) return {};
     const out = from.sharp ? null : (from.way ?? tangentAt(loop, from.i));
     const back = to.sharp ? null : neg(to.way ?? tangentAt(loop, to.i));
-    for (const [, c1, c2, end] of fitCurve(even(inner), out, back, error * 0.7)) d += `C${pt(c1)} ${pt(c2)} ${pt(end)}`;
+    return { curves: fitCurve(even(inner), out, back, error * 0.7) };
   });
-  return `${d}Z`;
+}
+
+/** The point of the outline that's farthest from what was drawn for it, not counting parts of circles. */
+function strays(loop: Point[], cuts: Cut[], pieces: Piece[]): { off: number; cut: number; i: number } | null {
+  let worst: { off: number; cut: number; i: number } | null = null;
+  pieces.forEach((piece, cut) => {
+    if (piece.arc) return;
+    const from = cuts[cut]!;
+    const to = cuts[(cut + 1) % cuts.length]!;
+    const line = [from.at];
+    for (const c of piece.curves ?? []) for (let k = 1; k <= 16; k++) line.push(bez(c, k / 16));
+    line.push(to.at);
+    runBetween(loop, from.i, to.i).forEach((p, k) => {
+      // The picture's own corners are blunt, so right next to one it's the picture that strays.
+      if ((from.sharp && dist(p, loop[from.i]!) < 2) || (to.sharp && dist(p, loop[to.i]!) < 2)) return;
+      let off = Infinity;
+      for (let q = 1; q < line.length; q++) off = Math.min(off, toEdge(p, line[q - 1]!, line[q]!));
+      if (!worst || off > worst.off) worst = { off, cut, i: (from.i + k) % loop.length };
+    });
+  });
+  return worst;
+}
+
+/** How far a point is from the straight line between two others. */
+function toEdge(p: Point, a: Point, b: Point): number {
+  const [x, y] = sub(b, a);
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)));
+  return dist(p, [a[0] + x * t, a[1] + y * t]);
+}
+
+/** Cut the outline at a point that was missed too. */
+function mend(loop: Point[], cuts: Cut[], { cut, i }: { cut: number; i: number }): Cut[] {
+  const after = (cut + 1) % cuts.length;
+  // A corner close by may have been put where its sides would meet without this one.
+  const misplaced = (c: Cut, k: number) => (k === cut || k === after) && !c.arc && dist(c.at, loop[c.i]!) > 1 && dist(loop[c.i]!, loop[i]!) < 12;
+  const mended = cuts.map((c, k) => (misplaced(c, k) ? { ...c, at: loop[c.i]! } : c));
+  const from = mended[cut]!;
+  if (i === from.i || i === mended[after]!.i) return mended;
+  mended[cut] = { ...from, line: false };
+  mended.splice(cut + 1, 0, { i, at: loop[i]!, sharp: true, line: false });
+  return mended;
 }
 
 /** Where a loop is cut into lines and curves. */
@@ -157,6 +218,22 @@ function findCuts(loop: Point[], error: number): Cut[] {
   const n = loop.length;
   const ahead = (from: number, to: number) => (to - from + n) % n;
   let lines: Line[] = straights(loop, error).map((l) => ({ from: l.from, to: l.to, p: mean(l.points), d: l.d }));
+
+  // One edge found in two pieces is one line. Apart, both can pass for bits of a curve.
+  for (let k = 0; k < lines.length && lines.length > 1; k++) {
+    const a = lines[k]!;
+    const b = lines[(k + 1) % lines.length]!;
+    if (ahead(a.to, b.from) > 24 || a.d[0] * b.d[0] + a.d[1] * b.d[1] < 0.9995) continue;
+    const run = runBetween(loop, a.from, b.to);
+    const [p, d] = [mean(run), a.d[0] === 0 || a.d[1] === 0 ? a.d : b.d[0] === 0 || b.d[1] === 0 ? b.d : axis(run)];
+    // Another stroke joining on the far side can leave a small dent between them.
+    const off = (l: Line) => dist(l.p, nearestOn({ p, d }, l.p));
+    if (off(a) + off(b) > error * 0.5 || run.some((q) => dist(q, nearestOn({ p, d }, q)) > error * 1.6)) continue;
+    lines = lines.filter((l) => l !== a && l !== b);
+    lines.push({ from: a.from, to: b.to, p, d });
+    lines.sort((x, y) => x.from - y.from);
+    k = -1;
+  }
 
   // Flat ends, like those of a letter's strokes.
   const sharp = new Set<number>();
@@ -270,6 +347,7 @@ function findCuts(loop: Point[], error: number): Cut[] {
 
   // Short pieces of a gentle curve look straight, but there the outline turns away no faster
   // after the piece than along it. A real line ends more clearly.
+  const next = new Map(lines.map((l, k) => [l, lines[(k + 1) % lines.length]!]));
   lines = lines.filter((l, k) => {
     const long = dist(loop[l.from]!, loop[l.to]!);
     const ends = [
@@ -283,6 +361,8 @@ function findCuts(loop: Point[], error: number): Cut[] {
       return dist(loop[on]!, nearestOn(l, loop[on]!)) > Math.max(1.5, long * 0.05);
     });
   });
+  // An arc leads from one line to the next, so without that one it goes too.
+  lines.forEach((l, k) => lines[(k + 1) % lines.length] !== next.get(l) && arcs.delete(l));
   for (const l of lines) (starts.set(l.from, l), ends.set(l.to, l));
   let marks = [...new Set([...sharp, ...starts.keys(), ...ends.keys()])].sort((a, b) => a - b);
 
