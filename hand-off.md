@@ -53,7 +53,7 @@ crates/
   keyform-render/  Rust renderer + CLI on dotlottie-rs (ThorVG)
 apps/
   playground/      Vite app: examples, import, motions, timeline, Ask AI, JSON editor, player, download
-scripts/           render.mjs, compile.mjs (run the built packages); fetch-renderer.mjs; prepare-npm.mjs (what goes on npm → out/npm)
+scripts/           render.mjs, compile.mjs (run the built packages); fetch-renderer.mjs; prepare-npm.mjs (what goes on npm → out/npm); check-npm.mjs (installs that in an empty folder and uses it)
 examples/          checkmark, payment-sent, logo.svg, logo-reveal
 ```
 
@@ -78,10 +78,12 @@ CI (`.github/workflows/ci.yml`) runs all of this on every push and pull request.
 - **Validation errors explain themselves.** Zod's "Invalid input" on unions is replaced by the most likely intended branch (`validate.ts → explain`), so agents get paths like `layers[1].stroke.width: expected number, received string`.
 - **Rust only where speed matters.** That's the renderer (dotlottie-rs, the engine behind LottieFiles' players), and later Tauri, video encoding and a relay server. Format, compiler and MCP stay TypeScript: they do tiny JSON work and must run in the browser.
 - **Plain JavaScript at runtime.** Packages export `dist/` to Node and their source under a `source` condition (tests, type checking, playground). This removed tsx/esbuild at runtime, which broke on Windows' path length limit.
+- **`@keyform/mcp` on npm has no dependencies, only the native renderer.** Claude Code gives a server 30 seconds to start, and the first `npx` downloads it within that time. Version 0.1.1 asked npm for 119 packages, which took over 100 seconds on the owner's laptop, so the first try failed. `prepare-npm.mjs` bundles everything with esbuild and puts the fonts, the Lottie player and the part of playwright-core that's used in `assets/`. Code that reads such a file looks in `../assets` first (`renderer/src/browser.ts → lottiePlayer`, `svg/src/node.ts → interFile`). `check-npm.mjs` fails if the number of packages grows.
 - **Browser rendering uses an installed browser**: `KEYFORM_CHROMIUM` → Google Chrome → Microsoft Edge → Playwright's Chromium, through `playwright-core`. Nothing gets downloaded.
 - **The playground previews with lottie-web from cdnjs, not dotLottie WASM.** Artifact pages can't fetch from CDNs, so WASM would have to ship as a 1.2 MB binary that can't be reviewed before publishing. The repo's browser renderer uses lottie-web too, so previews still match.
 - **Designs are split, photos stay whole** (`image/src/split.ts`, [docs/PICTURES.md](docs/PICTURES.md)). The first version traced with imagetracerjs: ten flat colors, one layer per color, wobbly edges. It looked hand-drawn and couldn't move in parts. Now: find areas (`regions.ts`), work out each one's paint (`paint.ts`), draw clean outlines (`outline.ts`), order them by who covers whom, and fill in what was hidden. Areas no gradient matches, or whose details would get lost, are cut out of the picture. `smoothness` decides what's a photo: real photos scored 0.86 or less, designs 0.947 or more, and the line is at 0.9.
 - **Splitting uses no AI**, so it's free and works offline. An AI is only asked for the motion, and `assemble` gives a good first version without it.
+- **Windows' colored text edges are evened out first** (`image/src/subpixel.ts`). ClearType leaves an orange line on one side of each letter and a blue one on the other, and in screenshots those became 17 extra parts in one logo. Only pictures with that pattern are changed.
 - **Pictures are turned upright on import**, because players disagree about sideways JPEGs.
 - **Players disagree about stretched pictures** (some fit, some stretch), so the compiler keeps the asset's own shape and stretches with the layer's scale (`compile.ts → unstretch`).
 - **Masks are alpha mattes only.** lottie-ios and lottie-android don't do brightness (luma) mattes, so the SVG importer turns brightness into opacity. Each masked layer gets its own copy of the mask right above it, which is where phones look for it.

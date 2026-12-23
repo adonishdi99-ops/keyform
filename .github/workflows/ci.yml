@@ -39,3 +39,5 @@ jobs:
       - run: cargo test --release
       - run: pnpm test
       - run: pnpm playground:build
+      # What goes on npm, installed in an empty folder and used.
+      - run: node scripts/prepare-npm.mjs && node scripts/check-npm.mjs

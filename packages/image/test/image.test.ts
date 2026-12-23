@@ -3,6 +3,7 @@ import { imageInfo } from "@keyform/core";
 import { cutBackground, hasTransparency, pictureScene, shrink, splitPicture, upright, type Pixels } from "../src/index.js";
 import { decodeImage, encodeJpeg, encodePng, preparePicture } from "../src/node.js";
 import { loopArea } from "../src/outline.js";
+import { evenTextEdges } from "../src/subpixel.js";
 
 type Rgba = [number, number, number, number];
 function draw(width: number, height: number, color: (x: number, y: number) => Rgba): Pixels {
@@ -107,6 +108,50 @@ describe("pictureScene", () => {
     const filled = pictureScene({ src: "a.png", width: 100, height: 50, margin: 0 });
     expect(filled.size).toEqual([100, 50]);
     expect(filled.layers[0]!.transform).toBeUndefined();
+  });
+});
+
+describe("evenTextEdges", () => {
+  const INK = [23, 21, 43];
+  /** Letter-like strokes: a stem, a slanted one, and a ring, as how much of a spot they cover. */
+  const strokes = (x: number, y: number) =>
+    y > 12 && y < 68 && ((x > 14.3 && x < 22.6) || Math.abs(x - 40 - (y - 40) * 0.3) < 4.2 || Math.abs(Math.hypot(x - 78, y - 40) - 17) < 4.4) ? 1 : 0;
+  /** Draw strokes as Windows does: red, green and blue each a third of a pixel apart, and smoothed. `order` -1 is a BGR screen, 0 plain smoothing. */
+  const text = (order: number, size = 1) =>
+    draw(110 * size, 80 * size, (x, y) => {
+      const spot = (c: number) => {
+        let sum = 0;
+        for (let i = 0; i < 20; i++) for (let j = 0; j < 4; j++) sum += strokes((x + 0.5 + ((c - 1) * order) / 3 + ((i + 0.5) / 20 - 0.5) * (order ? 1.67 : 1)) / size, (y + (j + 0.5) / 4) / size);
+        return sum / 80;
+      };
+      return [0, 1, 2].map((c) => 255 + (INK[c]! - 255) * spot(c)).concat(255) as Rgba;
+    });
+  /** The most any pixel strays from a mix of white and ink. */
+  const stray = ({ data }: Pixels) => {
+    let most = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const t = [0, 1, 2].map((c) => (255 - data[i + c]!) / (255 - INK[c]!));
+      most = Math.max(most, Math.max(...t) - Math.min(...t));
+    }
+    return most;
+  };
+
+  it.each([1, -1])("takes the colored lines off Windows text (stripe order %i)", (order) => {
+    expect(stray(text(order))).toBeGreaterThan(0.4);
+    expect(stray(evenTextEdges(text(order)))).toBeLessThan(0.2);
+  });
+
+  it.each([1, -1])("so each letter is one part, not a letter and its slivers (stripe order %i)", (order) => {
+    const { parts } = splitPicture(text(order, 4))!;
+    expect(parts.map((p) => p.id)).toEqual(splitPicture(text(0, 4))!.parts.map((p) => p.id));
+    expect(parts).toHaveLength(5);
+  });
+
+  it("leaves other pictures exactly as they are", () => {
+    const outlined = draw(120, 60, (x) => (x % 20 < 8 ? WHITE : x % 20 < 10 ? [230, 120, 20, 255] : x % 20 < 18 ? [10, 10, 10, 255] : [230, 120, 20, 255]));
+    // Black and white meet with a blue line in between, always on the same side.
+    const oneSided = draw(120, 60, (x) => (x % 40 < 20 ? WHITE : x % 40 < 22 ? [40, 120, 240, 255] : [10, 10, 10, 255]));
+    for (const p of [ring, text(0), outlined, oneSided]) expect(evenTextEdges(p)).toBe(p);
   });
 });
 

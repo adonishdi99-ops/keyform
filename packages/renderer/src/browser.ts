@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import { fileURLToPath } from "node:url";
+import type { Browser, LaunchOptions } from "playwright-core";
 import type { LottieJSON } from "@keyform/lottie";
 import { parseBackground, sheetTimes } from "./options.js";
 import type { ContactSheetOptions, FrameRenderer, RenderOptions } from "./types.js";
@@ -8,7 +10,12 @@ const require = createRequire(import.meta.url);
 /** How long a page may take to load and draw its frames before we give up. */
 const TIMEOUT_MS = 30_000;
 const CHECKER = "repeating-conic-gradient(#e5e7eb 0% 25%, #ffffff 0% 50%) 50% / 16px 16px";
-const LOTTIE_PLAYER = require.resolve("lottie-web/build/player/lottie.min.js");
+
+/** The player script: @keyform/mcp on npm carries its own copy, elsewhere it's in lottie-web. */
+function lottiePlayer(): string {
+  const own = fileURLToPath(new URL("../assets/lottie.min.js", import.meta.url));
+  return existsSync(own) ? own : require.resolve("lottie-web/build/player/lottie.min.js");
+}
 
 /**
  * Browsers to try, in order. playwright-core drives a browser that's already
@@ -69,6 +76,8 @@ export class BrowserRenderer implements FrameRenderer {
 
   private async launch(): Promise<Browser> {
     const explicit = this.options.executablePath ?? process.env.KEYFORM_CHROMIUM;
+    // Loaded only when a browser is needed: it takes about a second.
+    const { chromium } = await import("playwright-core");
     const tried: string[] = [];
     for (const { name, options } of browserCandidates(explicit)) {
       try {
@@ -110,7 +119,7 @@ export class BrowserRenderer implements FrameRenderer {
       </style></head><body><div id="grid"></div></body></html>`);
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.addScriptTag({ path: LOTTIE_PLAYER });
+      await page.addScriptTag({ path: lottiePlayer() });
 
       await page.evaluate(
         async ({ data, times, labels, timeout }) => {

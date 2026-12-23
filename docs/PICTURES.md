@@ -19,6 +19,7 @@ One picture can have both kinds of parts. At rest, the result looks like the ori
 - **Parts are layers.** They have names like `background`, `blue-1` and `red-2`, inside a group called `image`.
 - **Hidden areas are filled in.** When a part moves away, the space behind it shows a guess based on the colors around it, not a hole.
 - **JPG blur is cleaned up**, so soft edges don't become extra shapes.
+- **Colored edges on Windows text are evened out**, so a screenshot of a logo splits into letters, not letters and thin orange and blue lines.
 
 ## Using it
 

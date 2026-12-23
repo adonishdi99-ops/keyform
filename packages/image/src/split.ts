@@ -4,6 +4,7 @@ import { colorAt, findPaint, type Paint, type Rgb } from "./paint.js";
 import { shrink, type Pixels } from "./pixels.js";
 import { toPng } from "./png.js";
 import { findRegions, type Regions } from "./regions.js";
+import { evenTextEdges } from "./subpixel.js";
 
 export interface SplitOptions {
   /** Leave out a plain background. Default false. */
@@ -50,7 +51,7 @@ const DESIGNED = 0.9;
  * things. Those are better moved whole.
  */
 export function splitPicture(picture: Pixels, opts: SplitOptions = {}): SplitResult | null {
-  const src = shrink(picture, MAX_SIDE);
+  const src = shrink(evenTextEdges(picture), MAX_SIDE);
   const { width: w, height: h, data } = src;
   const total = w * h;
   const regions = findRegions(premultiplied(src), Math.max(8, total * 4e-5));

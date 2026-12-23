@@ -55,6 +55,8 @@ jobs:
           install -m 755 renderers/keyform-render-linux-x64 packages/renderer/bin/keyform-render
           pnpm test
       - run: node scripts/prepare-npm.mjs renderers
+      - name: Install what's about to go on npm, and use it
+        run: node scripts/check-npm.mjs
       - name: Publish on GitHub
         run: |
           (cd renderers && sha256sum keyform-render-* > SHA256SUMS)
