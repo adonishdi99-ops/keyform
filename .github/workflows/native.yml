@@ -31,7 +31,7 @@ jobs:
             os: ubuntu-22.04
             targets: linux-x64=x86_64-unknown-linux-gnu linux-arm64=aarch64-unknown-linux-gnu
           - name: macOS
-            os: macos-latest
+            os: macos-26
             targets: darwin-arm64=aarch64-apple-darwin darwin-x64=x86_64-apple-darwin
           - name: Windows
             os: windows-latest
