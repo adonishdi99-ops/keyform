@@ -1,6 +1,6 @@
 {
   "name": "@keyform/lottie",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Compile Keyform scenes to Lottie and .lottie files, and check what each player supports",
   "license": "MIT",
   "repository": {

@@ -49,6 +49,7 @@ describe("keyform MCP server", () => {
       "read_scene",
       "render_contact_sheet",
       "render_frame",
+      "render_parts",
       "validate_scene",
       "write_scene",
     ]);
@@ -203,11 +204,35 @@ describe("keyform MCP server", () => {
     it("takes a design apart and brings it in part by part", async () => {
       const r = await call("import_image", { path: "parts.keyform.json", image_path: "logo.png", split: true });
       expect(textOf(r)).toMatch(/Split logo\.png into 2 parts[\s\S]*- background: #ffffff[\s\S]*- red-1: #dc1e3c, /);
+      expect(textOf(r)).toMatch(/The picture shows which part is what/);
+      const [sheet, ...more] = r.content.filter((c) => c.type === "image");
+      expect(more).toEqual([]);
+      const seen = decodeImage(Buffer.from(sheet!.data!, "base64"));
+      expect([seen.width, seen.height]).toEqual([482, 148]);
+      const at = (x: number, y: number) => [...seen.data.subarray((y * seen.width + x) * 4, (y * seen.width + x) * 4 + 3)];
+      const near = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 6);
+      // Everything; the background alone, with the red part missing; and the red part alone, on a faded background.
+      expect(near(at(83, 64), [220, 30, 60]), String(at(83, 64))).toBe(true);
+      expect(near(at(241, 64), [255, 255, 255]), String(at(241, 64))).toBe(true);
+      expect(near(at(399, 64), [220, 30, 60]), String(at(399, 64))).toBe(true);
+      const faded = at(399, 30);
+      expect(near(faded, [164, 168, 175]), String(faded)).toBe(true);
       const e = await call("edit_scene", { path: "parts.keyform.json", ops: [{ op: "assemble" }] });
       expect(e.isError).toBeFalsy();
       const saved = await scene("parts.keyform.json");
       expect(saved.duration).toBeGreaterThan(2);
       expect(saved.layers.find((l: { id: string }) => l.id === "red-1").transform.opacity).toHaveLength(2);
+    });
+
+    it("shows parts where they land, even when they start out of sight", async () => {
+      const [before, after] = ["parts.keyform.json", "still.keyform.json"];
+      await call("import_image", { path: after, image_path: "logo.png", split: true });
+      const pixels = async (file: string) => {
+        const r = await call("render_parts", { path: file });
+        expect(textOf(r)).toMatch(/with its id under it/);
+        return decodeImage(Buffer.from(r.content.find((c) => c.type === "image")!.data!, "base64")).data;
+      };
+      expect(Buffer.compare(Buffer.from(await pixels(before)), Buffer.from(await pixels(after)))).toBe(0);
     });
 
     it("refuses missing files, other formats and overwriting", async () => {

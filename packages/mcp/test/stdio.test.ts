@@ -17,7 +17,7 @@ describe("stdio server", () => {
       new StdioClientTransport({ command: "node", args: [path.join(repo, "packages/mcp/bin/keyform-mcp.mjs")], cwd: elsewhere }),
     );
     const { tools } = await client.listTools();
-    expect(tools.length).toBe(12);
+    expect(tools.length).toBe(13);
     const r = (await client.callTool({ name: "validate_scene", arguments: { path: "missing.keyform.json" } })) as { content: { text: string }[] };
     expect(r.content[0]!.text).toMatch(/No scene at/);
     await client.close();

@@ -7,5 +7,6 @@ export * from "./ops.js";
 export * from "./path.js";
 export * from "./bounds.js";
 export * from "./track.js";
+export * from "./rest.js";
 export * from "./presets.js";
 export * from "./assemble.js";

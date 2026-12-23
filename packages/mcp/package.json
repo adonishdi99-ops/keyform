@@ -1,6 +1,6 @@
 {
   "name": "@keyform/mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Motion design for AI agents: an MCP server that makes Lottie animations",
   "license": "MIT",
   "repository": {

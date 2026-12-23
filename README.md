@@ -77,6 +77,7 @@ The server only reads and writes inside `KEYFORM_ROOT` (default: the folder it s
 | `edit_scene` | Small edits by layer id: add, update, move, remove, or `assemble` the whole drawing part by part (all or nothing) |
 | `read_scene`, `validate_scene` | Inspect a scene |
 | `render_frame` | Image of one moment |
+| `render_parts` | Every part up close with its name under it, so the AI animates the right one |
 | `render_contact_sheet` | Labeled grid of frames, to judge motion |
 | `check_compat` | What won't play on web, iOS, Android, React Native or dotLottie players |
 | `export_lottie` | Write Lottie JSON or `.lottie`, and check it (never over a file that isn't a Lottie) |

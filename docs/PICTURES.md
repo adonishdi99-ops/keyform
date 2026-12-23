@@ -23,7 +23,7 @@ One picture can have both kinds of parts. At rest, the result looks like the ori
 
 ## Using it
 
-**From an agent:** `import_image` splits designs by itself. `split: false` keeps a picture whole, `split: true` splits it even if it looks like a photo, `parts` limits how many there are, and `remove_background` cuts away a plain background.
+**From an agent:** `import_image` splits designs by itself, and shows the agent every part with its name under it, so "the needle" is found even if it's called `dark-blue-1`. `render_parts` shows that again later, for any scene. `split: false` keeps a picture whole, `split: true` splits it even if it looks like a photo, `parts` limits how many there are, and `remove_background` cuts away a plain background.
 
 **In the playground:** Import → *Photo or picture*. It adds an *Animate everything* step for you. *Picture in one piece* never splits.
 

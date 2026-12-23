@@ -23,6 +23,7 @@ import { checkCompat, compileToLottie, describeCompat, PLATFORM_NAMES, toDotLott
 import { createRenderer, type FrameRenderer } from "@keyform/renderer";
 import { importSvg, type FontSet } from "@keyform/svg";
 import { loadFonts } from "@keyform/svg/node";
+import { PARTS_BACKDROP, partsSheet } from "./parts.js";
 import { SCENE_EXT, Workspace } from "./workspace.js";
 
 export interface ServerOptions {
@@ -38,6 +39,7 @@ const INSTRUCTIONS = `Keyform makes Lottie animations from scenes: readable JSON
 Workflow:
 1. Call guide once to learn the scene format.
 2. Create a scene with write_scene (draw the shapes at rest first), or start from an existing SVG with import_svg, or from a picture (PNG, JPG) with import_image, which takes designs apart into movable parts.
+   Names like dark-blue-14 don't say what a part is: look at render_parts, which shows every part with its id, before you pick the one someone means.
    Add motion with edit_scene's assemble op (a whole entrance at once) or apply_preset (pop-in, slide-in, draw-on, stagger...) and fine-tune with edit_scene, or write keyframes yourself.
 3. After every change, call render_contact_sheet and look at the frames. Check timing, spacing and that nothing is cut off. Use render_frame to inspect one moment closely.
 4. When it looks right, call export_lottie. It also reports anything that won't play on web, iOS or Android.`;
@@ -82,6 +84,13 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     if (!overwrite && (await ws.exists(ws.scenePath(path)))) {
       throw new Error(`"${path}" already exists. Pass overwrite: true to replace it.`);
     }
+  };
+  /** Every part with its id under it, as a picture. */
+  const drawParts = async (path: string, scene: Scene): Promise<CallToolResult> => {
+    const sheet = partsSheet(await embed(ws, path, scene), getFonts());
+    const png = await getRenderer().renderFrame(sheet.lottie, 0, { width: sheet.width, background: PARTS_BACKDROP });
+    const left = sheet.left.length ? ` Too small to be shown: ${sheet.left.join(", ")}.` : "";
+    return image(png, `Every part of ${path} up close with its id under it, bottom to top, the rest faded. Ids are only names: go by what you see.${left}`);
   };
   /** Run a tool that touches files: one at a time, with errors turned into replies. */
   const withFiles = (fn: () => Promise<CallToolResult>) => run(() => ws.exclusive(fn));
@@ -144,7 +153,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
         const { scene, warnings } = importSvg(svg, { width, duration, name, fonts: font_path ? await customFont(ws, font_path) : getFonts() });
         await ws.writeScene(path, scene);
         const notes = warnings.length ? `\nNot imported exactly:\n${warnings.map((w) => `- ${w}`).join("\n")}` : "";
-        return text(`Imported into ${path}.\n${describe(scene)}${notes}\nNext: apply_preset to add motion, then render_contact_sheet.`);
+        return text(`Imported into ${path}.\n${describe(scene)}${notes}\nNext: render_parts to see which layer is what, apply_preset to add motion, then render_contact_sheet.`);
       }),
   );
 
@@ -192,14 +201,17 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
             await ws.writeScene(target, scene);
             const k = drawWidth / result.width;
             const list = result.parts.map((p) => `- ${p.id}: ${p.color}${p.kind === "picture" ? ", cut from the picture" : ""}, ${Math.round(p.box[2] * k)}×${Math.round(p.box[3] * k)} at ${Math.round((p.box[0] + result.margin) * k)},${Math.round((p.box[1] + result.margin) * k)}`);
-            return text(
+            // Without a browser or renderer the import still counts.
+            const picture = await drawParts(target, scene).catch(() => null);
+            const said = text(
               [
                 `Split ${image_path} into ${result.parts.length} parts in ${target}.${result.removedBackground ? ` Removed the ${result.removedBackground} background.` : ""}`,
                 `${scene.size[0]}×${scene.size[1]}, ${scene.duration}s. Parts, bottom to top, all inside the group "image":`,
                 ...list,
-                'Next: render_frame to see which part is what. Then edit_scene with {"op":"assemble"} for an entrance to build on, or apply_preset. Group parts that belong together under a null layer.',
+                `${picture ? "The picture shows which part is what." : "Next: render_parts to see which part is what."} Then edit_scene with {"op":"assemble"} for an entrance to build on, or apply_preset. Group parts that belong together under a null layer.`,
               ].join("\n"),
             );
+            return picture ? { content: [...picture.content, ...said.content] } : said;
           }
         }
 
@@ -345,6 +357,17 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
   );
 
   server.registerTool(
+    "render_parts",
+    {
+      title: "Render parts",
+      description: "See which layer is which: a picture of every part up close with its id under it. Use it before animating a part someone describes (\"the needle\"), because ids alone don't tell.",
+      inputSchema: z.strictObject({ path: z.string() }),
+      annotations: { readOnlyHint: true },
+    },
+    ({ path }) => run(async () => drawParts(path, await ws.exclusive(() => loadValid(ws, path)))),
+  );
+
+  server.registerTool(
     "render_contact_sheet",
     {
       title: "Render contact sheet",
@@ -446,7 +469,12 @@ async function loadValid(ws: Workspace, path: string): Promise<Scene> {
 /** Load a scene with its pictures and compile it. */
 async function compileFile(ws: Workspace, path: string): Promise<{ scene: Scene; lottie: LottieJSON }> {
   const scene = await loadValid(ws, path);
-  return { scene, lottie: compileToLottie(await embedImages(scene, (src) => ws.readBytes(ws.picturePath(path, src)))) };
+  return { scene, lottie: compileToLottie(await embed(ws, path, scene)) };
+}
+
+/** Put a scene's pictures inside it. */
+function embed(ws: Workspace, path: string, scene: Scene): Promise<Scene> {
+  return embedImages(scene, (src) => ws.readBytes(ws.picturePath(path, src)));
 }
 
 async function readLottie(ws: Workspace, path: string): Promise<LottieJSON> {

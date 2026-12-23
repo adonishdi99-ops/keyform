@@ -64,7 +64,9 @@ async function use(renderer, env) {
     writeFileSync(join(folder, "logo.png"), Buffer.from(frame.picture, "base64"));
     const split = await call("import_image", { path: "picture.keyform.json", image_path: "logo.png", overwrite: true });
     if (!/Split logo\.png into \d+ parts/.test(split.said)) throw new Error(`The picture wasn't split: ${split.said}`);
+    if (!split.picture) throw new Error("No picture of the parts came back");
     await call("edit_scene", { path: "picture.keyform.json", ops: [{ op: "assemble" }] });
+    if (!(await call("render_parts", { path: "picture.keyform.json" })).picture) throw new Error("No picture of the parts came back");
     await call("render_contact_sheet", { path: "picture.keyform.json", count: 4 });
     for (const out of ["logo.json", "logo.lottie"]) await call("export_lottie", { path: "picture.keyform.json", out });
     console.log(`Works with the ${renderer} renderer: ${split.said.split("\n")[0]}`);

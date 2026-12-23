@@ -1,7 +1,6 @@
-import { applyOps, type Scene, type SceneOp } from "@keyform/core";
+import { applyOps, atRest, type Scene, type SceneOp } from "@keyform/core";
 import { describe, expect, it } from "vitest";
 import { askAi, shorten, strayed, type Sample } from "../src/agent";
-import { atRest } from "../src/filmstrip";
 
 const outline = (n: number) => `M${n} 0 ${Array.from({ length: 150 }, (_, i) => `C${i}.12 ${n}.5 ${i}.7 ${n}.9 ${i + 1} ${n}`).join(" ")}Z`;
 const logo = (parts: number): Scene => {

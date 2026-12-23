@@ -59,7 +59,7 @@ examples/          checkmark, payment-sent, logo.svg, logo-reveal
 
 Dependency order: core → lottie, svg, image → renderer → mcp. Build is `tsc -b` with project references.
 
-**MCP tools:** `guide`, `write_scene`, `import_svg`, `import_image`, `read_scene`, `edit_scene`, `apply_preset`, `validate_scene`, `render_frame`, `render_contact_sheet`, `check_compat`, `export_lottie`.
+**MCP tools:** `guide`, `write_scene`, `import_svg`, `import_image`, `read_scene`, `edit_scene`, `apply_preset`, `validate_scene`, `render_frame`, `render_parts`, `render_contact_sheet`, `check_compat`, `export_lottie`.
 
 **Edit ops** (`core/src/ops.ts`), all or nothing, validated after: `add_layer`, `update_layer` (JSON merge patch), `remove_layer`, `move_layer`, `update_scene`, `apply_preset`, `assemble` (`core/src/assemble.ts`: a whole drawing, part by part).
 
