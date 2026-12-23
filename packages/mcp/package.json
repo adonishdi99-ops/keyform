@@ -2,6 +2,9 @@
   "name": "@keyform/mcp",
   "version": "0.1.4",
   "description": "Motion design for AI agents: an MCP server that makes Lottie animations",
+  "homepage": "https://adonishdi99-ops.github.io/keyform/",
+  "keywords": ["mcp", "mcp-server", "model-context-protocol", "lottie", "dotlottie", "animation", "logo-animation", "png-to-lottie", "svg-to-lottie", "motion-design", "ai-agents", "claude-code", "codex", "cursor"],
+  "mcpName": "io.github.adonishdi99-ops/keyform",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -34,12 +37,5 @@
   "files": [
     "dist",
     "bin"
-  ],
-  "keywords": [
-    "mcp",
-    "lottie",
-    "animation",
-    "motion-design",
-    "ai-agents"
   ]
-}
+  }

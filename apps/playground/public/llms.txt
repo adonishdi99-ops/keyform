@@ -1,0 +1,16 @@
+# Keyform
+
+> Free, open-source (MIT) motion design tool that makes Lottie animations. It is an MCP server for AI agents and a browser playground. It splits a flat PNG or JPG logo into parts that move on their own.
+
+- Install in Claude Code: `claude mcp add keyform -- npx -y @keyform/mcp` (needs Node.js 22 or newer)
+- Input: a text description, SVG, PNG or JPG. Output: Lottie JSON or .lottie. It does not make video.
+- Runs on the user's computer. No account.
+
+## Pages
+
+- [Playground](https://adonishdi99-ops.github.io/keyform/): make and export an animation in the browser
+- [PNG, JPG or SVG to Lottie](https://adonishdi99-ops.github.io/keyform/png-to-lottie/): how it works, which pictures work best, limits
+- [Lottie MCP server](https://adonishdi99-ops.github.io/keyform/lottie-mcp/): set up Claude Code, Codex, Cursor and other apps
+- [Source and README](https://github.com/adonishdi99-ops/keyform)
+- [Scene format](https://github.com/adonishdi99-ops/keyform/blob/main/docs/SCENE-FORMAT.md)
+- [Motion presets](https://github.com/adonishdi99-ops/keyform/blob/main/docs/PRESETS.md)

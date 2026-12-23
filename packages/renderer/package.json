@@ -2,6 +2,8 @@
   "name": "@keyform/renderer",
   "version": "0.1.4",
   "description": "Render frames and contact sheets of Lottie animations",
+  "homepage": "https://adonishdi99-ops.github.io/keyform/",
+  "keywords": ["lottie", "render", "thorvg", "animation"],
   "license": "MIT",
   "repository": {
     "type": "git",

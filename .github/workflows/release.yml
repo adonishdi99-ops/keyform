@@ -78,3 +78,35 @@ jobs:
           done < out/npm/order.txt
       - if: env.NPM_TOKEN == ''
         run: echo "::notice::Not published on npm, because the repository has no NPM_TOKEN secret."
+
+  # Lists the new version in the official MCP registry, where AI apps look for servers.
+  # GitHub proves who it is, so this needs no key.
+  registry:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PUBLISHER: v1.8.28
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download mcp-publisher, and check it's the real one
+        run: |
+          file=mcp-publisher_linux_amd64.tar.gz
+          for f in "$file" "$file.sigstore.json"; do
+            curl -fsSLO "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER/$f"
+          done
+          cosign verify-blob --bundle "$file.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$PUBLISHER" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
+          tar xzf "$file" mcp-publisher
+      - name: Wait until npm has this version
+        run: |
+          version=$(node -p "require('./packages/mcp/package.json').version")
+          jq --arg v "$version" '.version = $v | .packages[0].version = $v' packages/mcp/server.json > server.json
+          until curl -fsS -o /dev/null "https://registry.npmjs.org/@keyform%2fmcp/$version"; do sleep 15; done
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

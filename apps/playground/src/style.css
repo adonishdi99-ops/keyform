@@ -65,7 +65,8 @@ input[type="number"]::placeholder { color: var(--soft); }
 .top { display: flex; flex: none; width: 100%; --claude-font-family: var(--ui); --claude-height: 40px; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; letter-spacing: -.01em; }
 .brand svg { width: 28px; height: 28px; }
-.source { margin-right: auto; padding: 10px 8px; color: inherit; font-size: 15px; opacity: .75; text-decoration: none; }
+.source:not(.first) { margin-right: auto; }
+.source { padding: 10px 8px; color: inherit; font-size: 15px; opacity: .75; text-decoration: none; }
 .source:hover { opacity: 1; text-decoration: underline; }
 .top-controls { display: flex; gap: 8px; }
 .top-controls > .dd:first-of-type .dd-btn { width: 236px; }

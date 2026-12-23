@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lottie MCP server for Claude Code, Codex and Cursor | Keyform</title>
+<meta name="description" content="Keyform is an MCP server that lets AI agents make Lottie animations on your computer. Start from text, an SVG or a PNG logo. Free, MIT licensed, no account.">
+<link rel="canonical" href="https://adonishdi99-ops.github.io/keyform/lottie-mcp/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lottie MCP server for Claude Code, Codex and Cursor | Keyform">
+<meta property="og:description" content="Keyform is an MCP server that lets AI agents make Lottie animations on your computer. Start from text, an SVG or a PNG logo. Free, MIT licensed, no account.">
+<meta property="og:url" content="https://adonishdi99-ops.github.io/keyform/lottie-mcp/">
+<meta property="og:image" content="https://adonishdi99-ops.github.io/keyform/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Mono:wght@400&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pages.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28" style="width:28px;margin:0;border:0;border-radius:0">Keyform</a>
+  <a href="../png-to-lottie/">Logo to Lottie</a>
+  <a href="../lottie-mcp/">For AI agents</a>
+  <a href="https://github.com/adonishdi99-ops/keyform">GitHub</a>
+</header>
+<main>
+<h1>A Lottie MCP server that runs on your computer</h1>
+<p class="lead">Keyform is a free, open-source MCP server that lets AI agents make Lottie animations. Your agent describes the motion, looks at rendered frames to check its work, and exports a file for web, iOS and Android.</p>
+<p><a class="go" href="../#setup">Set it up in your AI app</a></p>
+
+<h2>Install it</h2>
+<p>You need <a href="https://nodejs.org">Node.js</a> 22 or newer. For Claude Code, run this in the folder where your animations should live:</p>
+<pre><code>claude mcp add keyform -- npx -y @keyform/mcp</code></pre>
+<p>For Codex:</p>
+<pre><code>codex mcp add keyform --env KEYFORM_ROOT=/path/to/your/project -- npx -y @keyform/mcp</code></pre>
+<p>For Cursor, Claude Desktop, Antigravity and most other apps, add this to the MCP settings:</p>
+<pre><code>{
+  "mcpServers": {
+    "keyform": {
+      "command": "npx",
+      "args": ["-y", "@keyform/mcp"],
+      "env": { "KEYFORM_ROOT": "/path/to/your/project" }
+    }
+  }
+}</code></pre>
+
+<h2>What to ask for</h2>
+<ul>
+  <li>"Make a bouncy green checkmark that draws itself in 600ms."</li>
+  <li>"Animate logo.svg."</li>
+  <li>"Split logo.png into parts and animate it like a brand intro."</li>
+</ul>
+
+<h2>When Keyform is a good fit</h2>
+<ul>
+  <li><b>You have a flat logo.</b> Keyform <a href="../png-to-lottie/">splits a PNG or JPG into parts</a> that move on their own, and shows the agent each part with its name.</li>
+  <li><b>You want it on your computer.</b> There's no account and no hosted service. It only reads and writes in the folder you choose.</li>
+  <li><b>You want the agent to check its work.</b> It renders single frames or a sheet of frames, looks at them, and fixes what's wrong.</li>
+  <li><b>You ship to several platforms.</b> It reports what won't play on web, iOS, Android, React Native or dotLottie players.</li>
+</ul>
+<p>Keyform makes Lottie files, not video, and it's new, so things will still change. If you need MP4 or a full design editor, use another tool.</p>
+
+<h2>The tools your agent gets</h2>
+<div class="wide"><table>
+  <tr><th>Tool</th><th>What it does</th></tr>
+  <tr><td><code>import_image</code></td><td>Starts a scene from a PNG or JPG, split into parts</td></tr>
+  <tr><td><code>import_svg</code></td><td>Starts a scene from an SVG logo or icon</td></tr>
+  <tr><td><code>write_scene</code>, <code>edit_scene</code></td><td>Create a scene and change it</td></tr>
+  <tr><td><code>apply_preset</code></td><td>Adds a named motion, such as pop-in or draw-on</td></tr>
+  <tr><td><code>render_frame</code>, <code>render_contact_sheet</code></td><td>Draw frames, so the agent can look at the motion</td></tr>
+  <tr><td><code>render_parts</code></td><td>Shows every part with its name</td></tr>
+  <tr><td><code>check_compat</code></td><td>Says what won't play on each platform</td></tr>
+  <tr><td><code>export_lottie</code></td><td>Writes Lottie JSON or <code>.lottie</code></td></tr>
+</table></div>
+<p>The full list and the scene format are <a href="https://github.com/adonishdi99-ops/keyform">on GitHub</a>. You can also <a href="../">try Keyform in your browser</a> first.</p>
+</main>
+<footer>Keyform is free and open source (MIT). Found a problem? <a href="https://github.com/adonishdi99-ops/keyform/issues">Tell us on GitHub</a>.</footer>
+</body>
+</html>

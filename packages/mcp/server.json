@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.adonishdi99-ops/keyform",
+  "title": "Keyform",
+  "description": "Make Lottie animations on your computer: from text, an SVG, or a PNG logo split into moving parts.",
+  "repository": {
+    "url": "https://github.com/adonishdi99-ops/keyform",
+    "source": "github"
+  },
+  "websiteUrl": "https://adonishdi99-ops.github.io/keyform/lottie-mcp/",
+  "version": "0.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@keyform/mcp",
+      "version": "0.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "KEYFORM_ROOT",
+          "description": "The folder Keyform may read and write in. Default: the folder it starts in.",
+          "isRequired": false,
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}

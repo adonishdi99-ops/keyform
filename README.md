@@ -2,7 +2,7 @@
 
 ![A flat logo is dropped in, Keyform splits it into 19 parts, and each part moves on its own](docs/images/launch.gif)
 
-**Motion design for agents.** Describe an animation, and an AI agent builds it, renders frames to check its own work, and hands you a production-ready [Lottie](https://airbnb.io/lottie/) file.
+**Motion design for agents.** Keyform is a free, open-source MCP server and browser playground that makes [Lottie](https://airbnb.io/lottie/) animations. Describe one, or start from a [PNG, JPG or SVG logo](https://adonishdi99-ops.github.io/keyform/png-to-lottie/). An AI agent builds it, renders frames to check its own work, and hands you a production-ready file.
 
 > "Make a bouncy green checkmark that draws itself in 600ms."
 > → `checkmark.lottie`, checked against what web, iOS and Android players support.

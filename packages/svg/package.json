@@ -2,6 +2,8 @@
   "name": "@keyform/svg",
   "version": "0.1.4",
   "description": "Turn SVG files into Keyform scenes",
+  "homepage": "https://adonishdi99-ops.github.io/keyform/",
+  "keywords": ["svg", "lottie", "svg-to-lottie", "animation"],
   "license": "MIT",
   "repository": {
     "type": "git",
