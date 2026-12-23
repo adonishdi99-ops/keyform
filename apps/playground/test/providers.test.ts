@@ -71,6 +71,28 @@ describe("asking an OpenAI-style AI", () => {
     await expect(connect(c)("hi")).rejects.toThrow(/Wait a minute.*slow down/);
   });
 
+  it("says it's too big in a whole sentence, with the numbers, and without waiting", async () => {
+    const groq = { ...c, provider: "groq", model: "qwen/qwen3.8-27b" };
+    const said = "Request too large for model `qwen/qwen3.8-27b` in organization `org_01abc` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Requested 10415, please reduce your message size and try again. Need more tokens? Upgrade today.";
+    const picture = { images: [new Blob(["abc"], { type: "image/jpeg" })] };
+    // First without the picture, then it gives up.
+    const sent = server(json({ error: { message: said } }, 413), json({ error: { message: said } }, 413));
+    const error: any = await connect(groq)("hi", picture).catch((e) => e);
+    expect(sent).toHaveLength(2);
+    expect(error.tooBig).toBe(true);
+    expect(error.message).toBe("This scene is too big to send to “qwen/qwen3.8-27b” on Groq in one go. It takes 7,000 tokens at most, and this was 10,415. Pick another model or AI, or use a picture with fewer parts.");
+    // OpenAI says the same with the code for "slow down".
+    server(json({ error: { message: "Request too large for gpt-5 on tokens per min (TPM): Limit 10000, Requested 12000." } }, 429));
+    expect(await connect(c)("hi").catch((e) => e)).toMatchObject({ tooBig: true });
+  });
+
+  it("never cuts what a provider said in the middle of a sentence", async () => {
+    server(json({ error: { message: `${"First things first. ".repeat(10)}${"and so on ".repeat(60)}` } }, 400));
+    expect((await connect(c)("hi").catch((e) => e)).message).toMatch(/first\.$/);
+    server(json({ error: { message: "word ".repeat(200) } }, 400));
+    expect((await connect(c)("hi").catch((e) => e)).message).toMatch(/word…$/);
+  });
+
   it("waits when asked to for a moment, but not when the credit is gone", async () => {
     const sent = server(json({ error: { message: "Please try again in 20ms." } }, 429), says({ content: "ok" }));
     expect((await connect(c)("hi")).text).toBe("ok");

@@ -285,6 +285,12 @@ label > .dd { display: block; }
 .dd-value { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .dd-chevron { width: 16px; height: 16px; opacity: .7; transition: transform .15s ease; }
 .dd-open .dd-chevron { transform: rotate(180deg); }
+/* A text field with suggestions. */
+.dd-combo > input { padding-right: 48px; }
+.dd-open-btn { position: absolute; right: 2px; top: 2px; width: 40px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); }
+.dd-combo .dd-list { width: 100%; max-width: none; }
+.dd-combo [role="option"] { overflow-wrap: anywhere; color: var(--ink); font-size: 15px; }
+.dd-combo [aria-selected="true"] { color: var(--green); }
 .dd-list {
   position: absolute; z-index: 40; padding: 6px; list-style: none; margin: 0;
   min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 24px));

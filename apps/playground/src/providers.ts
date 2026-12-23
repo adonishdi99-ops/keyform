@@ -13,6 +13,8 @@ export interface Provider {
   url: string;
   /** Runs on this computer, so it needs no key. */
   local?: boolean;
+  /** Takes little at once: a free plan with a small limit a minute, or a model on a home computer. */
+  brief?: boolean;
   /** Where to make a key. */
   keys?: string;
 }
@@ -22,9 +24,9 @@ export const PROVIDERS: Provider[] = [
   { id: "anthropic", name: "Anthropic (Claude)", url: "https://api.anthropic.com", keys: "https://platform.claude.com/settings/keys" },
   { id: "google", name: "Google (Gemini)", url: "https://generativelanguage.googleapis.com/v1beta/openai", keys: "https://aistudio.google.com/apikey" },
   { id: "openrouter", name: "OpenRouter", url: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/keys" },
-  { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1", keys: "https://console.groq.com/keys" },
-  { id: "ollama", name: "Ollama, on this computer", url: "http://localhost:11434/v1", local: true },
-  { id: "lmstudio", name: "LM Studio, on this computer", url: "http://localhost:1234/v1", local: true },
+  { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1", brief: true, keys: "https://console.groq.com/keys" },
+  { id: "ollama", name: "Ollama, on this computer", url: "http://localhost:11434/v1", local: true, brief: true },
+  { id: "lmstudio", name: "LM Studio, on this computer", url: "http://localhost:1234/v1", local: true, brief: true },
   { id: "other", name: "Something else", url: "" },
 ];
 
@@ -38,6 +40,8 @@ export interface Connection {
 /** A message meant for the person, not for a developer. */
 export class ProviderError extends Error {
   readonly plain = true;
+  /** It was too much at once. Less of it might work. */
+  tooBig = false;
 }
 
 /** Enough for a careful job, few enough that a confused model can't run up a bill. */
@@ -60,9 +64,30 @@ export function checkUrl(url: string): { url: string } | { problem: string } {
   return { url: `${u.origin}${u.pathname}`.replace(/\/+$/, "") };
 }
 
+/** What a provider said, whole sentences only: half a message helps nobody. */
+function quote(said: string): string {
+  const text = said.replace(/\s+/g, " ").trim();
+  if (text.length <= 400) return text;
+  const start = text.slice(0, 400);
+  const end = Math.max(start.lastIndexOf(". "), start.lastIndexOf("! "), start.lastIndexOf("? "));
+  return end > 0 ? start.slice(0, end + 1) : `${start.slice(0, start.lastIndexOf(" "))}…`;
+}
+
+/** Providers say this with different codes. Some also use them for "wait a moment", which is something else. */
+const TOO_BIG = /too large|too long|context.?(length|window)|reduce (the length|your (message|prompt))/i;
+
+function tooBig(c: Connection, said: string): ProviderError {
+  const n = /limit:? ([\d,]+).*?requested:? ([\d,]+)/i.exec(said);
+  const count = (s: string) => Number(s.replace(/,/g, "")).toLocaleString("en-US");
+  const numbers = n ? ` It takes ${count(n[1]!)} tokens at most, and this was ${count(n[2]!)}.` : "";
+  const error = new ProviderError(`This scene is too big to send to “${c.model}”${c.provider === "other" ? "" : ` on ${nameOf(c)}`} in one go.${numbers} Pick another model or AI, or use a picture with fewer parts.`);
+  error.tooBig = true;
+  return error;
+}
+
 function explain(c: Connection, status: number | undefined, detail = ""): ProviderError {
   const name = nameOf(c);
-  const said = detail ? ` It said: ${detail.slice(0, 240)}` : "";
+  const said = detail ? ` It said: ${quote(detail)}` : "";
   if (status === undefined) {
     if (c.provider === "ollama") {
       return new ProviderError(`Can't reach Ollama. Check that it's running and lets this page in: set OLLAMA_ORIGINS to ${location.origin}, then restart Ollama.`);
@@ -70,9 +95,9 @@ function explain(c: Connection, status: number | undefined, detail = ""): Provid
     if (c.provider === "lmstudio") return new ProviderError("Can't reach LM Studio. Start its server (Developer tab) and turn on CORS in the server settings.");
     return new ProviderError(`Can't reach ${name}. Check your connection${c.provider === "other" ? ", the address, and that it allows requests from web pages" : ""}.`);
   }
+  if (status === 413 || ([400, 422, 429].includes(status) && TOO_BIG.test(detail))) return tooBig(c, detail);
   if (status === 401 || status === 403) return new ProviderError(`${name} didn't accept the key.${said}`);
   if (status === 404) return new ProviderError(`${name} doesn't know “${c.model || c.url}”.${said}`);
-  if (status === 413) return new ProviderError(`That's more than ${name} lets you send to “${c.model}” at once. Try another model there.${said}`);
   if (status === 429) return new ProviderError(`${name} says that's too much for now. Wait a minute, or check your credit there.${said}`);
   if (status >= 500) return new ProviderError(`${name} has a problem right now. Try again in a minute.`);
   return new ProviderError(`${name} couldn't do that.${said}`);
@@ -120,7 +145,8 @@ async function call(c: Connection, path: string, body?: unknown, signal?: AbortS
     // Google wraps its errors in a list.
     const err = (Array.isArray(data) ? data[0] : data)?.error;
     const said = typeof err === "string" ? err : String(err?.message ?? "");
-    throw Object.assign(explain(c, res.status, said), { status: res.status, wait: res.status === 429 ? waitFor(res, said) : undefined });
+    const error = explain(c, res.status, said);
+    throw Object.assign(error, { status: res.status, wait: res.status === 429 && !error.tooBig ? waitFor(res, said) : undefined });
   }
   if (!data) throw new ProviderError(`${nameOf(c)} sent something unexpected. Check the address.`);
   return data;
@@ -203,7 +229,7 @@ export function connect(c: Connection): Sample {
     text: await ask(c, typeof input === "string" ? [{ role: "user", content: input }] : input, o),
     truncated: false,
   })) as Sample;
-  sample.limits = async () => ({ images: { maxCount: 1 } });
+  sample.limits = async () => ({ images: { maxCount: 1 }, brief: !!providerOf(c).brief });
   return sample;
 }
 
@@ -233,7 +259,7 @@ async function askOpenAi(c: Connection, input: Message[], o: Options): Promise<s
         continue;
       }
       // Many models can't look at pictures, and there's no common way to ask. Go on without it.
-      if (!withImage || round > 0 || ![400, 404, 413, 415, 422].includes(e?.status)) throw e;
+      if (!withImage || round > 0 || !(e?.tooBig || [400, 404, 413, 415, 422].includes(e?.status))) throw e;
       withImage = false;
       last.content = `${text}\n\n(The picture couldn't be attached. Work from the scene and the positions above.)`;
       round--;

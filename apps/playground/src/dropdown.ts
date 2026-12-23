@@ -2,19 +2,20 @@
  * Dropdowns that open as a menu right under their button, instead of the
  * phone's system picker. `enhanceSelect` upgrades a native <select> in place:
  * the select stays the source of truth (value, options, change events), so
- * existing code keeps working.
+ * existing code keeps working. `combobox` is the same for a text field with
+ * suggestions, in place of the browser's own list.
  */
 
 const CHEVRON =
   '<svg class="dd-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-let openPopup: { close: () => void } | null = null;
+let openPopup: { close: () => void; resized?: () => void } | null = null;
 let uid = 0;
 
 document.addEventListener("pointerdown", (e) => {
   if (openPopup && !(e.target as HTMLElement).closest(".dd-open")) openPopup.close();
 });
-window.addEventListener("resize", () => openPopup?.close());
+window.addEventListener("resize", () => (openPopup?.resized ? openPopup.resized() : openPopup?.close()));
 
 /** Show `list` under `button`, flipping up or aligning right when there isn't room, and never taller than fits. */
 function place(wrap: HTMLElement, list: HTMLElement) {
@@ -189,6 +190,126 @@ export function enhanceSelect(select: HTMLSelectElement): void {
   }
   select.addEventListener("change", sync);
   sync();
+}
+
+/**
+ * Suggestions under a text field. Opening it always shows them all, whatever is
+ * in the field; typing narrows them down. Anything else can be typed too.
+ */
+export function combobox(input: HTMLInputElement, openLabel: string): { set: (values: string[]) => void } {
+  const id = `dd${++uid}`;
+  const wrap = document.createElement("div");
+  wrap.className = "dd dd-combo";
+  input.replaceWith(wrap);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dd-open-btn";
+  // The arrow keys do the same from the field.
+  button.tabIndex = -1;
+  button.setAttribute("aria-label", openLabel);
+  button.innerHTML = CHEVRON;
+  const list = document.createElement("ul");
+  list.className = "dd-list";
+  list.id = `${id}-list`;
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", openLabel);
+  list.hidden = true;
+  wrap.append(input, button, list);
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-controls", list.id);
+
+  let values: string[] = [];
+  let active = -1;
+  const isOpen = () => !list.hidden;
+  const options = () => [...list.children] as HTMLElement[];
+  /** Counts around at the ends. Null: nothing. */
+  const setActive = (i: number | null) => {
+    const all = options();
+    active = i !== null && all.length ? (i + all.length) % all.length : -1;
+    all.forEach((el, j) => el.classList.toggle("active", j === active));
+    if (active < 0) input.removeAttribute("aria-activedescendant");
+    else {
+      input.setAttribute("aria-activedescendant", all[active]!.id);
+      all[active]!.scrollIntoView({ block: "nearest" });
+    }
+  };
+  const popup = { close, resized: () => place(wrap, list) };
+
+  function close() {
+    list.hidden = true;
+    wrap.classList.remove("dd-open");
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    if (openPopup === popup) openPopup = null;
+  }
+  function choose(value: string) {
+    input.value = value;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    close();
+  }
+  function open(typed = "") {
+    const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = values.filter((v) => words.every((w) => v.toLowerCase().includes(w)));
+    if (!shown.length) return close();
+    if (openPopup && openPopup !== popup) openPopup.close();
+    list.replaceChildren(
+      ...shown.map((value, i) => {
+        const li = document.createElement("li");
+        li.id = `${id}-o${i}`;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(value === input.value));
+        li.textContent = value;
+        li.addEventListener("click", () => choose(value));
+        return li;
+      }),
+    );
+    list.hidden = false;
+    wrap.classList.add("dd-open");
+    input.setAttribute("aria-expanded", "true");
+    openPopup = popup;
+    place(wrap, list);
+    // While typing, Enter keeps what was typed until an arrow key picks something.
+    const at = shown.indexOf(input.value);
+    setActive(at >= 0 && !typed ? at : null);
+  }
+
+  input.addEventListener("click", () => !isOpen() && open());
+  input.addEventListener("input", () => open(input.value));
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      if (!isOpen()) open();
+      else setActive(active < 0 && step < 0 ? -1 : active + step);
+    } else if (!isOpen()) return;
+    else if (e.key === "Enter" && active >= 0) choose(options()[active]!.textContent!);
+    else if (e.key === "Escape") close();
+    else return;
+    e.preventDefault();
+  });
+  button.addEventListener("click", () => {
+    if (isOpen()) return close();
+    // On a phone, focusing the field would bring up the keyboard over the list.
+    if (matchMedia("(pointer: fine)").matches) input.focus();
+    open();
+  });
+  // Keep the caret in the field while picking, and keep a label around all this from clicking the field again.
+  list.addEventListener("pointerdown", (e) => e.pointerType === "mouse" && e.preventDefault());
+  list.addEventListener("mousedown", (e) => e.preventDefault());
+  list.addEventListener("click", (e) => e.preventDefault());
+  wrap.addEventListener("focusout", (e) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && !wrap.contains(to)) close();
+  });
+  return {
+    set(next) {
+      values = next;
+      button.hidden = !next.length;
+      close();
+    },
+  };
 }
 
 export interface MenuItem {

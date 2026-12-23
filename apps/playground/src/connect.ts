@@ -1,3 +1,4 @@
+import { combobox } from "./dropdown";
 import { checkUrl, forgetConnection, listModels, PROVIDERS, saveConnection, savedConnection, suggestModel, type Connection } from "./providers";
 
 /** The form where someone connects their own AI, in place of the chat until they have. */
@@ -13,6 +14,7 @@ export function setUpConnect(chat: HTMLElement, composer: HTMLElement, onChange:
   const remember = $<HTMLInputElement>("aiRemember");
   const submit = $<HTMLButtonElement>("aiConnect");
   const error = $("aiError");
+  const models = combobox(model, "Show the models");
   let current: Connection | null = null;
   /** What the model list was loaded for. Changing the key or address means asking again. */
   let checked = "";
@@ -107,12 +109,12 @@ export function setUpConnect(chat: HTMLElement, composer: HTMLElement, onChange:
     const asked = fingerprint();
     busy++;
     sync();
-    let models: string[] = [];
+    let found: string[] = [];
     try {
-      models = await listModels(c);
+      found = await listModels(c);
     } catch (err: any) {
       // Not every server can list its models. Then the name has to be typed.
-      if (p.id === "other" && err?.status === 404) models = [];
+      if (p.id === "other" && err?.status === 404) found = [];
       else error.textContent = err?.message ?? String(err);
     } finally {
       busy--;
@@ -120,10 +122,10 @@ export function setUpConnect(chat: HTMLElement, composer: HTMLElement, onChange:
     // They may have changed something meanwhile.
     if (!error.textContent && asked === fingerprint()) {
       checked = asked;
-      $("aiModels").replaceChildren(...models.map((m) => Object.assign(document.createElement("option"), { value: m })));
-      model.value = suggestModel(c, models);
-      $("aiModelHint").textContent = models.length
-        ? `${models.length === 1 ? "One model" : `${models.length} models`} to pick from. One that can see pictures works best.`
+      models.set(found);
+      model.value = suggestModel(c, found);
+      $("aiModelHint").textContent = found.length
+        ? `${found.length === 1 ? "One model" : `${found.length} models`} to pick from. One that can see pictures works best.`
         : p.local
           ? "No models found. Download one first, then connect again."
           : "Type the model's name as its docs give it.";
