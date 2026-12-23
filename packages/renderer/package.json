@@ -1,6 +1,6 @@
 {
   "name": "@keyform/renderer",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Render frames and contact sheets of Lottie animations",
   "license": "MIT",
   "repository": {
