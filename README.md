@@ -31,6 +31,8 @@ The **JSON** tab shows the scene as text, if you'd rather edit that.
 
 Keyform runs as an MCP server on your computer. Your AI writes scenes, renders frames to look at its work, and exports Lottie files. You only need [Node.js](https://nodejs.org) 22 or newer.
 
+**Easiest: [pick your AI app here](https://adonishdi99-ops.github.io/keyform/#setup)** and copy what it shows. Or by hand:
+
 **1. Connect it.** Claude Code, from the folder where your animations should live:
 
 ```sh
