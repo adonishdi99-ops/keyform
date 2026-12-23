@@ -39,7 +39,7 @@ Keyform runs as an MCP server on your computer. Your AI writes scenes, renders f
 claude mcp add keyform -- npx -y @keyform/mcp
 ```
 
-On Windows: `claude mcp add keyform -- cmd /c npx -y @keyform/mcp`
+If an older Claude Code on Windows can't connect: `claude mcp add keyform -- cmd /c npx -y @keyform/mcp`
 
 Codex:
 

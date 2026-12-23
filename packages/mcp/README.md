@@ -10,7 +10,7 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 claude mcp add keyform -- npx -y @keyform/mcp
 ```
 
-On Windows: `claude mcp add keyform -- cmd /c npx -y @keyform/mcp`
+If an older Claude Code on Windows can't connect: `claude mcp add keyform -- cmd /c npx -y @keyform/mcp`
 
 **Codex:** `codex mcp add keyform --env KEYFORM_ROOT=/path/to/your/project -- npx -y @keyform/mcp`
 

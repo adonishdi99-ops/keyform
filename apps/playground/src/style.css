@@ -65,6 +65,8 @@ input[type="number"]::placeholder { color: var(--soft); }
 .top { display: flex; flex: none; width: 100%; --claude-font-family: var(--ui); --claude-height: 40px; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; letter-spacing: -.01em; }
 .brand svg { width: 28px; height: 28px; }
+.source { margin-right: auto; padding: 10px 8px; color: inherit; font-size: 15px; opacity: .75; text-decoration: none; }
+.source:hover { opacity: 1; text-decoration: underline; }
 .top-controls { display: flex; gap: 8px; }
 .top-controls > .dd:first-of-type .dd-btn { width: 236px; }
 
@@ -345,13 +347,17 @@ label > .dd { display: block; }
   .suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) 64px; }
   .suggest button { flex: none; }
 }
+@media (max-width: 720px) {
+  .source { display: none; }
+  .transport { grid-template-columns: auto 1fr auto; }
+  .group.middle { justify-content: center; }
+}
 @media (max-width: 560px) {
   .brand span { display: none; }
   .top-controls { flex: 1; }
   .top-controls > .dd:first-of-type { flex: 1; }
   .top-controls > .dd:first-of-type .dd-btn { width: 100%; }
-  .transport { grid-template-columns: auto 1fr auto; padding-block: 6px; }
-  .group.middle { justify-content: center; }
+  .transport { padding-block: 6px; }
   .clock { min-width: 0; margin-left: 4px; }
   .clock span { display: none; }
   .top-controls > .dd:not(:first-of-type) .dd-chevron { display: none; }
