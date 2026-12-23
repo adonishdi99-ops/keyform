@@ -21,6 +21,7 @@
   <symbol id="i-full" viewBox="0 0 20 20"><path d="M7.5 3.5h-4v4M12.5 3.5h4v4M7.5 16.5h-4v-4M12.5 16.5h4v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-send" viewBox="0 0 20 20"><path d="M10 16V4.5M5 9.2l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-stop" viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4.5 6.5 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -123,8 +124,23 @@
         <p id="aiError" class="error" role="alert"></p>
         <div class="actions"><button type="submit" id="aiConnect" class="primary">Connect</button><button type="button" id="aiForget">Disconnect</button><button type="button" id="aiCancel">Cancel</button></div>
         <p id="aiPrivacy" class="hint"></p>
-        <p class="hint">Already use Claude Code, Codex, Cursor or Antigravity? Keyform works inside them too. <a href="https://github.com/adonishdi99-ops/keyform#use-it-with-your-ai" target="_blank" rel="noopener">How to set it up</a></p>
+        <div class="instead">
+          <h3>No API key?</h3>
+          <p class="hint">If you already use Claude Code, Codex, Cursor or another AI app, Keyform works inside it.</p>
+          <button type="button" id="setupOpen">Set it up in my AI app</button>
+        </div>
       </form>
+      <section id="setup" class="setup scroll" aria-labelledby="setupTitle" hidden>
+        <button type="button" id="setupBack" class="link back"><svg aria-hidden="true"><use href="#i-back"/></svg>Back</button>
+        <div class="hello">
+          <h2 id="setupTitle" tabindex="-1">Use Keyform in your AI app</h2>
+          <p>It runs on your computer and needs no API key. You ask your AI, and it makes the animation file.</p>
+        </div>
+        <label class="field">Your AI app <select id="setupApp"></select></label>
+        <label class="field" id="setupFolderField">Folder for your animations <input type="text" id="setupFolder" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+        <ol id="setupSteps" class="setup-steps"></ol>
+        <p class="hint">Keyform only reads and writes files in that folder.</p>
+      </section>
       <form id="askForm" class="ask-form">
         <div class="composer">
           <label class="sr" for="prompt">What should move?</label>

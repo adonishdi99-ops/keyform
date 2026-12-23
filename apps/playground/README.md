@@ -18,6 +18,8 @@ pnpm playground:build    # production build in apps/playground/dist
 - `src/player.ts` is the preview and its controls: Space plays, the arrow keys step by frame (with Shift, by ten), Home and End jump, L loops, F fills the screen. `src/timeline.ts` draws the layers; dragging a bar moves everything that layer does. `src/motions.ts` shows each preset as a small animation made by Keyform itself.
 - **Ask AI** needs an AI behind the page. Published as a claude.ai artifact, it uses that page's `sample` capability. Anywhere else, people connect their own: an API key, or a model on their computer (below). **Download** uses claude.ai's `downloads` there (which can't save `.lottie` files, so that choice is left out), and a normal browser download elsewhere.
 
+**Set it up in my AI app** (`src/setup.ts`) shows how to use Keyform inside Claude Code, Codex, Cursor and others, with the exact command or settings to copy. `#setup` at the end of the address opens it.
+
 ## Your own AI
 
 `src/providers.ts` talks to the AI straight from the browser; Keyform has no server. Anthropic goes through its official SDK, loaded only when used. Everything else uses the OpenAI-style `/chat/completions` format, so any address that speaks it works.

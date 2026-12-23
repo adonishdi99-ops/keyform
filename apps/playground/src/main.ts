@@ -9,6 +9,7 @@ import { enhanceSelect, menu } from "./dropdown";
 import { embedPicture, readPicture } from "./picture";
 import { filmstrip } from "./filmstrip";
 import { setUpConnect } from "./connect";
+import { setUpGuide } from "./setup";
 import { MotionPicker } from "./motions";
 import { lottiePlayer, Player } from "./player";
 import { connect } from "./providers";
@@ -196,12 +197,12 @@ async function download(filename: string, data: string | Uint8Array<ArrayBuffer>
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function copy(text: string, what: string) {
+async function copy(text: string, what: string, otherwise = "Open the JSON tab and copy from there.") {
   try {
     await navigator.clipboard.writeText(text);
     notice(`Copied the ${what}.`);
   } catch {
-    notice("Copying was blocked. Open the JSON tab and copy from there.");
+    notice(`Copying was blocked. ${otherwise}`);
   }
 }
 
@@ -865,8 +866,18 @@ function start(data: { state?: State; selected?: string[] } = {}) {
   afterChange();
 }
 
+const guide = setUpGuide({ copy: (text, what) => copy(text, what, "Select the text and copy it yourself."), say: notice });
 for (const sel of document.querySelectorAll("select")) enhanceSelect(sel);
 showTab("animate");
+// A link straight to the setup steps, for the README and posts.
+const followHash = () => {
+  if (location.hash !== "#setup") return;
+  touched = true;
+  showTab("ask");
+  guide.open();
+};
+window.addEventListener("hashchange", followHash);
+followHash();
 
 claude?.hot?.snapshot?.(() => ({ state, selected }));
 if (claude?.hot?.ready) claude.hot.ready(start);

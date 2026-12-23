@@ -236,6 +236,26 @@ input[type="number"]::placeholder { color: var(--soft); }
 #aiKeyFields, #aiModelFields { display: grid; gap: 6px; justify-items: start; }
 #aiKeyFields .field, #aiModelFields .field { width: 100%; }
 #aiKeyLink { font-size: 14px; padding: 4px 0; }
+.instead { display: grid; gap: 8px; justify-items: start; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
+h3 { margin: 0; font: 600 15px/1.35 var(--ui); }
+
+/* How to use Keyform in another app. */
+.ask.showing-setup > :not(#setup) { display: none !important; }
+.setup { flex: 1; min-height: 0; gap: 16px; }
+.setup .hello { margin: 0; }
+.setup .hello h2:focus { outline: none; }
+.setup a { color: var(--green); font-weight: 500; }
+.back { justify-self: start; margin: -6px 0 -8px -6px; gap: 2px; }
+.setup-steps { list-style: none; counter-reset: step; display: grid; gap: 20px; }
+.setup-steps > li { counter-increment: step; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px 10px; }
+.setup-steps > li::before { content: counter(step); width: 24px; height: 24px; border-radius: 50%; background: var(--tint); color: var(--green); font-size: 14px; font-weight: 600; line-height: 24px; text-align: center; }
+.setup-steps > li > * { grid-column: 2; }
+.setup-steps p { overflow-wrap: anywhere; }
+.setup-steps code { font: 13px/1.5 var(--mono); }
+.snippet { display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); overflow: hidden; }
+.snippet pre { margin: 0; padding: 12px; font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.snippet button { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.snippet button:focus-visible { outline-offset: -2px; }
 .ask-model { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 -6px; }
 .ask-model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
