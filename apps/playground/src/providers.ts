@@ -76,6 +76,9 @@ function quote(said: string): string {
 /** Providers say this with different codes. Some also use them for "wait a moment", which is something else. */
 const TOO_BIG = /too large|too long|context.?(length|window)|reduce (the length|your (message|prompt))/i;
 
+/** A model for something else, like making videos or speech, that got past the list. */
+const CANT_CHAT = /not a chat model|not supported (for|in|with) (generatecontent|the v1\/chat|chat)|only supported in v1\/responses|(tools?|function.?calling|tool use|developer instruction)\b.{0,40}\b(not (supported|enabled)|unsupported)|(does not|doesn't) support.{0,20}\b(tools?|function|chat)|no endpoints found that support tool/i;
+
 function tooBig(c: Connection, said: string): ProviderError {
   const n = /limit:? ([\d,]+).*?requested:? ([\d,]+)/i.exec(said);
   const count = (s: string) => Number(s.replace(/,/g, "")).toLocaleString("en-US");
@@ -97,9 +100,10 @@ function explain(c: Connection, status: number | undefined, detail = ""): Provid
   }
   if (status === 413 || ([400, 422, 429].includes(status) && TOO_BIG.test(detail))) return tooBig(c, detail);
   if (status === 401 || status === 403) return new ProviderError(`${name} didn't accept the key.${said}`);
+  if ([400, 404, 422].includes(status) && CANT_CHAT.test(detail)) return new ProviderError(`“${c.model}” can't do this job: it needs a model that can chat and use tools. Pick another one.`);
   if (status === 404) return new ProviderError(`${name} doesn't know “${c.model || c.url}”.${said}`);
   if (status === 429) return new ProviderError(`${name} says that's too much for now. Wait a minute, or check your credit there.${said}`);
-  if (status >= 500) return new ProviderError(`${name} has a problem right now. Try again in a minute.`);
+  if (status >= 500) return new ProviderError(`${name} can't run ${c.model ? `“${c.model}”` : "this"} right now, usually because too many people are using it. Try again in a minute, or pick another model.${said}`);
   return new ProviderError(`${name} couldn't do that.${said}`);
 }
 
@@ -146,7 +150,7 @@ async function call(c: Connection, path: string, body?: unknown, signal?: AbortS
     const err = (Array.isArray(data) ? data[0] : data)?.error;
     const said = typeof err === "string" ? err : String(err?.message ?? "");
     const error = explain(c, res.status, said);
-    throw Object.assign(error, { status: res.status, wait: res.status === 429 && !error.tooBig ? waitFor(res, said) : undefined });
+    throw Object.assign(error, { status: res.status, wait: res.status === 429 && !error.tooBig ? waitFor(res, said) : undefined, busy: res.status >= 500 });
   }
   if (!data) throw new ProviderError(`${nameOf(c)} sent something unexpected. Check the address.`);
   return data;
@@ -168,8 +172,18 @@ function fromSdk(c: Connection, e: any): never {
   throw e;
 }
 
-/** Models that can't hold a conversation: they make pictures or speech, or sort text. */
-const NOT_CHAT = /embed|whisper|tts|speech|audio|realtime|transcri|moderation|guard|rerank|image|imagen|dall-e|sora|veo|lyria|orpheus|aqa|davinci|babbage/i;
+/** Models for another job: pictures, video, music, speech, live calls, sorting text, or driving a computer. */
+const NOT_CHAT =
+  /embed|whisper|tts|speech|audio|realtime|transcri|moderation|guard|rerank|image|imagen|banana|dall-e|sora|veo-|lyria|orpheus|aqa|davinci|babbage|gemini-(omni|decision|robotics)|computer-use|deep-research|antigravity|-instruct-\d{4}|(^|[-/])live(-|$)/i;
+/** OpenAI's own, which only answer in another format, or only to approved people. */
+const NOT_HERE = /^gpt-[\d.]+-(pro|cyber|codex)|^o\d-pro|codex|search-(preview|api)|rosalind/i;
+/** Where to start for someone who doesn't know the names: sees pictures, does well, and has a free plan where there is one. */
+const GOOD: Record<string, string[]> = {
+  openai: ["gpt-6.2-sol", "gpt-5.6-sol"],
+  anthropic: ["claude-opus-5-6"],
+  google: ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash"],
+  groq: ["qwen/qwen3.8-27b"],
+};
 
 /** The models to pick from, newest first. Also a quick check that the key and address work. */
 export async function listModels(c: Connection): Promise<string[]> {
@@ -183,7 +197,7 @@ export async function listModels(c: Connection): Promise<string[]> {
   }
   const data = await call(c, "/models");
   const all: any[] = Array.isArray(data?.data) ? data.data : [];
-  const usable = all.filter((m) => typeof m?.id === "string" && !NOT_CHAT.test(m.id) && (!Array.isArray(m.supported_parameters) || m.supported_parameters.includes("tools")));
+  const usable = all.filter((m) => typeof m?.id === "string" && !NOT_CHAT.test(m.id) && !(c.provider === "openai" && NOT_HERE.test(m.id)) && (!Array.isArray(m.supported_parameters) || m.supported_parameters.includes("tools")));
   return (usable.length ? usable : all.filter((m) => typeof m?.id === "string"))
     .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
     .map((m) => m.id.replace(/^models\//, ""));
@@ -192,7 +206,9 @@ export async function listModels(c: Connection): Promise<string[]> {
 /** What to start with, where there's an obvious choice. */
 export function suggestModel(c: Connection, models: string[]): string {
   if (models.includes(c.model)) return c.model;
-  if (c.provider === "anthropic") return models.find((m) => m === "claude-opus-5-6") ?? models[0] ?? "";
+  const good = GOOD[c.provider]?.find((m) => models.includes(m));
+  if (good) return good;
+  if (c.provider === "anthropic") return models[0] ?? "";
   return models.length === 1 ? models[0]! : "";
 }
 
@@ -216,6 +232,9 @@ async function run(tools: Options["tools"], name: string, input: unknown): Promi
     return { text: String((e as Error)?.message ?? e), failed: true };
   }
 }
+
+/** Seconds between tries when a provider is overloaded. */
+const BUSY = [2, 6];
 
 const tooLong = () => new ProviderError("That took too many tries, so it stopped. The edits so far are kept.");
 const stopIf = (signal?: AbortSignal) => {
@@ -243,6 +262,7 @@ async function askOpenAi(c: Connection, input: Message[], o: Options): Promise<s
   const tools = o.tools?.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema ?? { type: "object", properties: {} } } }));
   let withImage = !!image;
   let waits = 0;
+  let retries = 0;
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     stopIf(o.signal);
@@ -255,6 +275,13 @@ async function askOpenAi(c: Connection, input: Message[], o: Options): Promise<s
         waits++;
         o.onText?.({ text: `${nameOf(c)} asked for a short break. Going on in ${Math.ceil(e.wait)} seconds…` });
         await pause(e.wait, o.signal);
+        round--;
+        continue;
+      }
+      // Usually busy for a moment. Two more tries, a little apart, save the person from doing it.
+      if (e?.busy && retries < 2) {
+        o.onText?.({ text: `${nameOf(c)} is busy. Trying again…` });
+        await pause(BUSY[retries++]!, o.signal);
         round--;
         continue;
       }

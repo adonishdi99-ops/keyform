@@ -22,8 +22,8 @@ export interface Turn {
 export interface AgentHooks {
   /** The scene as it is right now. */
   scene: () => Scene;
-  /** A picture of the scene at a few moments, if this browser can make one. */
-  look: () => Promise<Blob | null>;
+  /** A picture of every part by name, and of the scene at a few moments, if this browser can make one. */
+  look: (partsOnly: boolean) => Promise<Blob | null>;
   /** Called with each successful batch of edits, already validated. */
   onEdit: (ops: SceneOp[], next: Scene) => void;
   /** Streaming text of the reply. */
@@ -46,6 +46,12 @@ const PRESET_LINES = Object.entries(PRESETS)
 /** Said to every AI, whichever handbook it gets. */
 const SHORT_NAMES = `Pictures (image layers) show as a short name in src, and long outlines as a short name in d, like "outline-3". Keep or reuse the name to keep the shape. Pictures can be moved, scaled, turned, faded and masked, but not redrawn.`;
 
+const PLACES = `A part's box says where it is in the scene, but position is not that place: it's how far the part is moved from it. In a drawing cut into parts, position [0,0] is home, [0,-100] is 100 px above home, and to be at the left edge a part whose box starts at x 400 needs position [-400,0]. An animated part ends at its home value, the one it has now.`;
+
+const TURNING = `To turn or scale a part around its own middle [cx,cy] (from its box), set anchor [cx,cy], and then home is position [cx,cy]: add the middle to every position keyframe.`;
+
+const FLIGHT = `Do what they ask for, at full size: "fly around the screen" is 5 or more position keyframes that visit different sides of the picture over 1.5-3 s, turning on the way, not one slide in. Then the landing: pause high above home for a moment, drop fast (ease "in-cubic"), overshoot or shake a little, settle at home. Make the scene long enough first.`;
+
 const INSTRUCTIONS = `You are the animator inside Keyform's playground. Keyform scenes are JSON that compile to Lottie animations.
 The person describes what they want; you change the scene with the edit_scene tool. They watch the result play live.
 
@@ -56,6 +62,8 @@ How to work:
 - Make all the edits a request needs, in as few edit_scene calls as you can. If a call returns issues, fix them and call again.
 - Keep the scene's existing motion unless asked to change it. If the scene is too short for what you add, lengthen it with update_scene.
 - ${SHORT_NAMES}
+- ${PLACES}
+- ${TURNING}
 - Then reply in one or two plain sentences: what you changed. No JSON in the reply.
 
 edit_scene operations (applied in order, all or nothing):
@@ -78,6 +86,7 @@ Choreography:
 - First work out what the picture shows and which layers make up each thing. Layers that belong together (a window on a rocket, a letter and its dot) must move together: add a null layer, set it as their "parent", and animate that. A new parent at [0,0] changes nothing by itself.
 - Order: big shapes first, then what sits on them, details last. Overlap them in time; don't wait for one to finish before the next starts.
 - Let things move the way they would: a rocket comes from below, bars grow from their base (stretch-in), letters rise one after another, lines draw or stretch, big shapes glide (zoom-in, slide-in), only small things pop.
+- ${FLIGHT}
 - Choose one feel (calm, playful, sharp) and keep to it. out-back for bounce, out-cubic or out-expo for smooth arrivals, in-cubic for exits. Stagger related parts by 0.05-0.1s.
 - A background stays still, or fades in first.
 - End on the complete picture, exactly as it looks at rest, and hold it for at least a second. Small lasting motion (float, pulse) can keep it alive.
@@ -104,11 +113,13 @@ Presets: ${Object.keys(PRESETS).join(", ")}. Options: direction (left|right|up|d
 Easings: linear, hold, and in-, out-, in-out- with sine, quad, cubic, quart, expo, back.
 
 Format: times in seconds, layers bottom to top. Layer: id, type (shape|image|null), parent, in, out, transform, and for shapes: shapes [{"type":"path","d"}, {"type":"rect","center","size","radius"}, {"type":"ellipse","center","size"}], fill {"color"}, stroke {"color","width"}, trim {"start","end"} 0-100.
-transform: anchor and position [x,y] (default 0,0), scale (100), rotation (0), opacity (100). To turn or scale around a point, set anchor and position both to it.
+transform: anchor and position [x,y] (default 0,0), scale (100), rotation (0), opacity (100). ${PLACES}
+${TURNING}
 Any of those values can be keyframes: [{"t":0,"v":0,"ease":"out-back"},{"t":0.5,"v":100}]. ease runs to the next keyframe.
 ${SHORT_NAMES}
 
-Good motion: big shapes first, details last, overlapping, stagger 0.05-0.1. Things that belong together move together: give them the same null layer as parent. The background stays still. Keep existing motion unless asked. For a new entrance on parts that already move, first set their old tracks back with update_layer: position to where the part rests, scale 100, opacity 100, rotation 0. End on the complete picture and hold it for a second; make the scene longer if it needs it.`;
+${FLIGHT}
+Good motion for a whole drawing: big shapes first, details last, overlapping, stagger 0.05-0.1. Things that belong together move together: give them the same null layer as parent. The background stays still. Keep existing motion unless asked. For a new entrance on parts that already move, first set their old tracks back with update_layer: position to where the part rests, scale 100, opacity 100, rotation 0. End on the complete picture and hold it for a second; make the scene longer if it needs it.`;
 
 /** Outlines longer than this get a short name: a traced logo has thousands of numbers no AI needs to read. */
 const LONG_OUTLINE = 80;
@@ -152,6 +163,24 @@ function boxes(scene: Scene): string {
     .join("\n");
 }
 
+/** Parts that no longer end up where they were: usually position was taken for the place itself. */
+export function strayed(before: Scene, after: Scene): string[] {
+  const notes: string[] = [];
+  for (const l of after.layers) {
+    const old = before.layers.find((x) => x.id === l.id);
+    if (!old || JSON.stringify([old.transform, old.parent]) === JSON.stringify([l.transform, l.parent])) continue;
+    const [a, b] = [sceneBounds(old, before), sceneBounds(l, after)];
+    if (!a || !b) continue;
+    const dx = Math.round(b.x + b.width / 2 - a.x - a.width / 2);
+    const dy = Math.round(b.y + b.height / 2 - a.y - a.height / 2);
+    const far = Math.max(3, Math.min(...after.size) * 0.01);
+    const away = [Math.abs(dx) > far && `${Math.abs(dx)} px ${dx > 0 ? "right" : "left"}`, Math.abs(dy) > far && `${Math.abs(dy)} px ${dy > 0 ? "down" : "up"}`].filter(Boolean);
+    if (away.length) notes.push(`${l.id} misses its home by ${away.join(" and ")}`);
+    else if (Math.abs(b.width - a.width) > far || Math.abs(b.height - a.height) > far) notes.push(`${l.id} ends at another size or angle than before`);
+  }
+  return notes.slice(0, 8);
+}
+
 /** Put what the short names stand for back into an edit. */
 function restoreOp(op: unknown, restore: ReturnType<typeof shorten>["restore"]): unknown {
   if (!op || typeof op !== "object") return op;
@@ -174,6 +203,8 @@ export async function askAi(
   signal: AbortSignal,
 ): Promise<string> {
   let edited = false;
+  let refused = false;
+  const before = hooks.scene();
   const tools = [
     {
       name: "edit_scene",
@@ -184,6 +215,7 @@ export async function askAi(
         required: ["ops"],
       },
       execute: (input: { ops?: unknown }) => {
+        refused = true;
         if (!Array.isArray(input?.ops) || input.ops.length === 0) return { ok: false, issues: ["ops must be a non-empty array"] };
         const { restore } = shorten(hooks.scene());
         const ops = input.ops.map((op) => restoreOp(op, restore));
@@ -194,7 +226,12 @@ export async function askAi(
         }
         edited = true;
         hooks.onEdit(ops as SceneOp[], result.scene);
-        return { ok: true, layers: result.scene.layers.map((l) => l.id), duration: result.scene.duration };
+        const notes = strayed(before, result.scene);
+        return {
+          ok: true,
+          duration: result.scene.duration,
+          ...(notes.length ? { check: `${notes.join("; ")}. Unless the person asked for that, set the last keyframe back to the home value.` } : {}),
+        };
       },
     },
     {
@@ -206,11 +243,11 @@ export async function askAi(
 
   // Seeing the picture is what lets it tell a rocket from a red triangle.
   const limits = await sample.limits?.().catch(() => null);
-  const strip = limits?.images ? await hooks.look().catch(() => null) : null;
+  const strip = limits?.images ? await hooks.look(!!limits.brief).catch(() => null) : null;
   if (signal.aborted) throw Object.assign(new Error("stopped"), { name: "AbortError" });
 
   const prompt = (instructions: string) => `${instructions}
-${strip ? "\nThe attached picture shows the current scene at six moments, from start to end, with the time under each.\n" : ""}
+${strip ? `\nThe attached picture shows every part with its id under it, the rest faded. Use it to find what the person means: ids are only names, so go by what you see. If it could be more than one part, ask instead of guessing.${limits?.brief ? "" : " Below that is the current scene at six moments, from start to end, with the time under each."}\n` : ""}
 Where each layer rests, as x, y, width, height in the scene, bottom to top:
 ${boxes(hooks.scene())}
 
@@ -229,6 +266,8 @@ Request: ${request}`;
       ...(strip ? { images: [strip] } : {}),
       onText: ({ text }) => hooks.onText(text),
     });
+    // Some models say "done" even when none of their edits were accepted.
+    if (refused && !edited) return "The AI tried, but its edits had mistakes, so nothing changed. Try again, or pick a more capable model.";
     return reply.text;
   };
   if (limits?.brief) return ask(BRIEF);

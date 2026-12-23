@@ -15,6 +15,8 @@ export function setUpConnect(chat: HTMLElement, composer: HTMLElement, onChange:
   const submit = $<HTMLButtonElement>("aiConnect");
   const error = $("aiError");
   const models = combobox(model, "Show the models");
+  // Dots, but not a password field: browsers offer to save those as a password for this site.
+  if (!CSS.supports("-webkit-text-security", "disc")) key.type = "password";
   let current: Connection | null = null;
   /** What the model list was loaded for. Changing the key or address means asking again. */
   let checked = "";

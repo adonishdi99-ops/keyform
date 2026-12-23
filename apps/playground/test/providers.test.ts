@@ -102,6 +102,35 @@ describe("asking an OpenAI-style AI", () => {
     expect(gone).toHaveLength(1);
   });
 
+  it("tries again by itself when the AI is overloaded, then names the model", async () => {
+    vi.useFakeTimers();
+    try {
+      const busy = () => json([{ error: { message: "This model is overloaded." } }], 503);
+      const sent = server(busy(), busy(), says({ content: "ok" }), busy(), busy(), busy());
+      const first = connect(c)("hi");
+      await vi.runAllTimersAsync();
+      expect((await first).text).toBe("ok");
+      const second = connect(c)("hi").catch((e) => e);
+      await vi.runAllTimersAsync();
+      expect((await second).message).toMatch(/can't run “m” right now.*pick another model.*overloaded/);
+      expect(sent).toHaveLength(6);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says so when a model is made for something else", async () => {
+    for (const [status, said] of [
+      [404, "This is not a chat model and thus not supported in the v1/chat/completions endpoint."],
+      [404, "No endpoints found that support tool use."],
+      [400, "Function calling is not enabled for models/veo"],
+      [400, "`tool calling` is not supported with this model"],
+    ] as const) {
+      server(json({ error: { message: said } }, status));
+      expect((await connect(c)("hi").catch((e) => e)).message, said).toMatch(/“m” can't do this job/);
+    }
+  });
+
   it("stops a model that never finishes", async () => {
     server(...Array.from({ length: 40 }, () => calls("{}")));
     const execute = vi.fn(() => ({ ok: false }));
@@ -111,6 +140,24 @@ describe("asking an OpenAI-style AI", () => {
 });
 
 describe("listModels", () => {
+  const list = async (provider: string, ids: string[]) => {
+    server(json({ data: ids.map((id) => ({ id })) }));
+    return listModels({ ...c, provider });
+  };
+
+  it("leaves out Google's models for video, voice, pictures and other jobs", async () => {
+    const good = ["gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite-preview", "gemini-flash-latest", "gemma-4-31b-it"];
+    const bad = ["veo-3.0-generate-001", "imagen-4.0-generate-001", "lyria-4", "gemini-omni-1.2-flash", "gemini-3.8-flash-tts", "gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-live-1", "gemini-4-live", "gemini-4-live-translate", "gemini-transcribe-1", "gemini-embedding-2", "gemini-decision-2", "gemini-robotics-er-2-preview", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-2.5-computer-use-preview-10-2025", "deep-research-preview-04-2026", "antigravity-preview-09-2026", "aqa"];
+    expect(await list("google", [...bad, ...good].map((id) => `models/${id}`))).toEqual(good);
+  });
+
+  it("leaves out OpenAI's models that don't chat here, and keeps names that only look alike", async () => {
+    const good = ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna", "gpt-5.4-mini", "chat-latest"];
+    const bad = ["gpt-5.5-pro", "gpt-6.2-cyber", "gpt-image-2.6-flare", "gpt-live-1.2", "gpt-realtime-2.1", "gpt-audio-1.5", "gpt-transcribe", "sora-2", "tts-1", "whisper-1", "omni-moderation-latest", "text-embedding-3-large"];
+    expect(await list("openai", [...bad, ...good])).toEqual(good);
+    expect(await list("openrouter", ["nvidia/nemotron-3-nano-omni", "a/olive-7b", "b/x-pro"])).toHaveLength(3);
+  });
+
   it("lists what can chat and use tools, newest first", async () => {
     server(
       json({

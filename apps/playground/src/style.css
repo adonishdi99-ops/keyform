@@ -235,6 +235,7 @@ input[type="number"]::placeholder { color: var(--soft); }
 .field .dd-btn { min-height: 44px; }
 #aiKeyFields, #aiModelFields { display: grid; gap: 6px; justify-items: start; }
 #aiKeyFields .field, #aiModelFields .field { width: 100%; }
+.secret { -webkit-text-security: disc; }
 #aiKeyLink { font-size: 14px; padding: 4px 0; }
 .instead { display: grid; gap: 8px; justify-items: start; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); }
 h3 { margin: 0; font: 600 15px/1.35 var(--ui); }

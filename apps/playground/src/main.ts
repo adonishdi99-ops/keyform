@@ -770,7 +770,7 @@ async function ask(text: string, typed = false) {
       chat,
       {
         scene: () => scene,
-        look: () => (lottiePlayer ? filmstrip(lottiePlayer, compileToLottie(scene), scene.size, scene.duration) : Promise.resolve(null)),
+        look: (partsOnly) => (lottiePlayer ? filmstrip(lottiePlayer, scene, partsOnly) : Promise.resolve(null)),
         onText: (t) => {
           if (t) reply.textContent = t;
           chatEl.scrollTop = chatEl.scrollHeight;

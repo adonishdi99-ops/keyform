@@ -1,6 +1,7 @@
 import { applyOps, type Scene, type SceneOp } from "@keyform/core";
 import { describe, expect, it } from "vitest";
-import { askAi, shorten, type Sample } from "../src/agent";
+import { askAi, shorten, strayed, type Sample } from "../src/agent";
+import { atRest } from "../src/filmstrip";
 
 const outline = (n: number) => `M${n} 0 ${Array.from({ length: 150 }, (_, i) => `C${i}.12 ${n}.5 ${i}.7 ${n}.9 ${i + 1} ${n}`).join(" ")}Z`;
 const logo = (parts: number): Scene => {
@@ -82,5 +83,41 @@ describe("an AI that takes little at once", () => {
     const { sample, got } = ai(10);
     await expect(ask(sample, logo(2))).rejects.toMatchObject({ tooBig: true });
     expect(got).toHaveLength(2);
+  });
+});
+
+describe("where parts end up", () => {
+  const box = (id: string, x: number, transform = {}) => ({ id, type: "shape", shapes: [{ type: "path", d: `M${x} 100H${x + 40}V140H${x}Z` }], fill: { color: "#111827" }, transform });
+  const scene = (transform = {}) => ({ keyform: 1, size: [400, 400], fps: 60, duration: 2, layers: [box("needle", 300, transform), box("other", 50)] }) as unknown as Scene;
+  const lands = (v: [number, number]) => ({ position: [{ t: 0, v: [-200, -90] }, { t: 1, v }] });
+
+  it("notices a part that doesn't come home, and only that", () => {
+    expect(strayed(scene(), scene(lands([0, 0])))).toEqual([]);
+    expect(strayed(scene(), scene(lands([-320, 30])))).toEqual(["needle misses its home by 320 px left and 30 px down"]);
+    // Turning around its middle: home is the middle.
+    expect(strayed(scene(), scene({ anchor: [320, 120], ...lands([320, 120]) }))).toEqual([]);
+    expect(strayed(scene(), scene({ anchor: [320, 120], ...lands([0, 0]) }))[0]).toMatch(/320 px left and 120 px up/);
+  });
+
+  it("tells the AI, so it can put it right", async () => {
+    const said: any[] = [];
+    const move = (v: [number, number]) => [{ op: "update_layer", id: "needle", set: { transform: lands(v) } }];
+    const { sample } = ai(Infinity, async (tools) => void said.push(await tools[0].execute({ ops: move([320, 120]) }), await tools[0].execute({ ops: move([0, 0]) })));
+    await ask(sample, scene());
+    expect(said[0].check).toMatch(/needle misses its home by 320 px right.*home value/);
+    expect(said[1]).toEqual({ ok: true, duration: 2 });
+  });
+
+  it("doesn't let the AI claim a change that wasn't made", async () => {
+    const start = scene();
+    const { sample } = ai(Infinity, (tools) => tools[0].execute({ ops: [{ op: "wiggle" }] }));
+    const r = await ask(sample, start);
+    expect(r.reply).toMatch(/nothing changed/);
+    expect(r.scene).toBe(start);
+  });
+
+  it("draws parts where they land, not where they come from", () => {
+    const moving = scene({ position: [{ t: 0, v: [0, 90] }, { t: 1, v: [0, 0] }, { t: 1.8, v: [500, 0] }], opacity: [{ t: 0, v: 0 }, { t: 0.5, v: 100 }, { t: 1, v: 100 }, { t: 1.8, v: 0 }] });
+    expect(atRest(moving).layers[0]!.transform).toEqual({ position: [0, 0], opacity: 100 });
   });
 });
