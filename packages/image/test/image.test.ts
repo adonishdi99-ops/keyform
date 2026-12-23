@@ -156,6 +156,13 @@ describe("evenTextEdges", () => {
 });
 
 describe("splitPicture", () => {
+  it("copes with pictures of a pixel or two", () => {
+    for (const [width, height] of [[1, 1], [2, 1], [1, 2], [3, 2]] as const) {
+      const data = new Uint8ClampedArray(width * height * 4).fill(255);
+      expect(() => splitPicture({ width, height, data }, { force: true }), `${width}×${height}`).not.toThrow();
+    }
+  });
+
   /** Draw with soft edges, as real pictures have. */
   const soft = (w: number, h: number, back: Rgba, shapes: { inside: (x: number, y: number) => boolean; color: (x: number, y: number) => Rgba }[]) =>
     draw(w, h, (x, y) => {

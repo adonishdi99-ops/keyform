@@ -1,4 +1,4 @@
-import type { Pixels } from "./pixels.js";
+import { asWords, type Pixels } from "./pixels.js";
 
 /** A channel says something about an edge if the two sides differ this much in it. */
 const CONTRAST = 40;
@@ -21,9 +21,18 @@ export function evenTextEdges(src: Pixels): Pixels {
   const votes = { rgb: { darker: 0, lighter: 0 }, bgr: { darker: 0, lighter: 0 } };
   let mixed = 0;
   const edges: Edge[] = [];
+  const words = asWords(src);
   for (let y = 0; y < h; y++) {
+    // How many pixels in a row, up to this one, have been the same.
+    let same = 0;
     for (let x = 1; x < w - 1; x++) {
-      const edge = edgeAt(d, y * w + x, x, w);
+      const p = y * w + x;
+      // An edge needs a difference within reach. Looking WIDE ahead covers the ones on the right.
+      const ahead = Math.min(w - 1, x + WIDE);
+      if (x === 1) for (let u = 1; u <= ahead; u++) same = words[y * w + u] === words[y * w + u - 1] ? same + 1 : 0;
+      else if (x + WIDE < w) same = words[p + WIDE] === words[p + WIDE - 1] ? same + 1 : 0;
+      if (same >= ahead - Math.max(0, x - WIDE)) continue;
+      const edge = edgeAt(d, p, x, w);
       if (!edge) continue;
       if (edge.order) votes[edge.order][edge.side]++;
       else mixed++;

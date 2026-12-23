@@ -134,10 +134,15 @@ function redoEdges(r: Regions, areas: Area[], data: Uint8ClampedArray): void {
   const paints = new Map(areas.map((a) => [a.id, a.paint]));
   const reach = 3;
   const before = label.slice();
+  const level = levelRows(before, w, reach);
   for (let p = 0; p < label.length; p++) {
     const x = p % w;
     const y = (p / w) | 0;
     const mine = before[p]!;
+    // Far from any edge, which is most of a picture.
+    let inside = true;
+    for (let v = Math.max(0, y - reach); inside && v <= Math.min(h - 1, y + reach); v++) inside = level[v * w + x] === 1 && before[v * w + x] === mine;
+    if (inside) continue;
     let them = -1;
     let away = Infinity;
     let crowded = false;
@@ -175,6 +180,22 @@ function redoEdges(r: Regions, areas: Area[], data: Uint8ClampedArray): void {
     other[p] = t < 0.5 ? them : mine;
     share[p] = t < 0.5 ? 1 - t : t;
   }
+}
+
+/** 1 for pixels whose row has only their own area within `reach` on both sides. */
+function levelRows(label: Int32Array, w: number, reach: number): Uint8Array {
+  const level = new Uint8Array(label.length);
+  for (let row = 0; row < label.length; row += w) {
+    for (let from = 0; from < w; ) {
+      let to = from;
+      while (to + 1 < w && label[row + to + 1] === label[row + from]) to++;
+      const first = from === 0 ? 0 : from + reach;
+      const last = to === w - 1 ? to : to - reach;
+      if (first <= last) level.fill(1, row + first, row + last + 1);
+      from = to + 1;
+    }
+  }
+  return level;
 }
 
 /** Colors faded by their transparency, so a half-clear edge is halfway between both sides. */
@@ -295,7 +316,11 @@ function measure({ count, label, solid, share, width: w, height: h }: Regions, d
     const x = p % w;
     const y = (p / w) | 0;
     a.size++;
-    a.box = [Math.min(a.box[0], x), Math.min(a.box[1], y), Math.max(a.box[2], x), Math.max(a.box[3], y)];
+    const box = a.box;
+    if (x < box[0]) box[0] = x;
+    if (y < box[1]) box[1] = y;
+    if (x > box[2]) box[2] = x;
+    if (y > box[3]) box[3] = y;
     if (x === 0 || y === 0 || x === w - 1 || y === h - 1) a.border += 1 / (2 * (w + h) - 4);
     if (solid[p]) a.solid.push(p);
     else if (share[p] === 1) loose[a.id]!.push(p);
@@ -487,10 +512,14 @@ function neighbors({ label, width: w }: Regions, reach = 1): Map<number, Map<num
   };
   for (let p = 0; p < label.length; p++) {
     for (let k = 1; k <= reach; k++) {
-      for (const q of [p % w < w - k ? p + k : -1, p + w * k]) {
-        if (q < 0 || q >= label.length || label[p] === label[q]) continue;
-        meet(label[p]!, label[q]!);
-        meet(label[q]!, label[p]!);
+      const [right, down] = [p + k, p + w * k];
+      if (p % w < w - k && label[p] !== label[right]) {
+        meet(label[p]!, label[right]!);
+        meet(label[right]!, label[p]!);
+      }
+      if (down < label.length && label[p] !== label[down]) {
+        meet(label[p]!, label[down]!);
+        meet(label[down]!, label[p]!);
       }
     }
   }
@@ -609,10 +638,12 @@ function coverage(r: Regions, area: Area, rank: Int32Array): Coverage {
 
 /** Roughly how thick an area is: 2 × size ÷ edge length. */
 function thickness(area: Area): number {
-  const inArea = new Set(area.solid);
+  const counted = new Uint8Array(area.solid.reduce((most, p) => Math.max(most, p), 0) + 1);
+  let solid = 0;
+  for (const p of area.solid) if (!counted[p]) solid += counted[p] = 1;
   const [x0, y0, x1, y1] = area.box;
   // Solid pixels stop short of the edge, so thin lines have hardly any.
-  const share = inArea.size / area.size;
+  const share = solid / area.size;
   return share < 0.25 ? 1 : Math.min(area.size / Math.hypot(x1 - x0 + 1, y1 - y0 + 1), 100);
 }
 
@@ -754,22 +785,35 @@ function distances(r: Regions, area: Area, [x0, y0, x1, y1]: Coverage["box"]): F
       if (r.label[p] === area.id || area.border >= 0.6 || area.holes.has(p)) d[y * w + x] = 0;
     }
   }
-  const relax = (i: number, x: number, y: number, dx: number, dy: number) => {
-    const [u, v] = [x + dx, y + dy];
-    if (u >= 0 && v >= 0 && u < w && v < h) d[i] = Math.min(d[i]!, d[v * w + u]! + (dx && dy ? 1.414 : 1));
+  const relax = (i: number, x: number, y: number, side: 1 | -1) => {
+    if (!d[i]) return;
+    const row = y + side >= 0 && y + side < h;
+    const [before, after] = [x + side >= 0 && x + side < w, x - side >= 0 && x - side < w];
+    if (before) d[i] = Math.min(d[i]!, d[i + side]! + 1);
+    if (!row) return;
+    d[i] = Math.min(d[i]!, d[i + side * w]! + 1);
+    if (before) d[i] = Math.min(d[i]!, d[i + side * w + side]! + 1.414);
+    if (after) d[i] = Math.min(d[i]!, d[i + side * w - side]! + 1.414);
   };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1], [1, -1]] as const) relax(y * w + x, x, y, dx, dy);
-  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]] as const) relax(y * w + x, x, y, dx, dy);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) relax(y * w + x, x, y, -1);
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) relax(y * w + x, x, y, 1);
   return d;
 }
 
+/** Where `nearEdge` looks, for each reach: x and y steps, one after the other. */
+const LOOK = new Map<number, number[]>();
+
 function nearEdge({ label, width: w, height: h }: Regions, id: number, x: number, y: number, reach = 10): boolean {
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const) {
-    for (const k of [reach / 2, reach]) {
-      const u = Math.round(x + dx * k);
-      const v = Math.round(y + dy * k);
-      if (u >= 0 && v >= 0 && u < w && v < h && label[v * w + u] !== id) return true;
-    }
+  let steps = LOOK.get(reach);
+  if (!steps) {
+    const ways = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
+    steps = ways.flatMap(([dx, dy]) => [reach / 2, reach].flatMap((k) => [Math.round(dx * k), Math.round(dy * k)]));
+    LOOK.set(reach, steps);
+  }
+  for (let i = 0; i < steps.length; i += 2) {
+    const u = x + steps[i]!;
+    const v = y + steps[i + 1]!;
+    if (u >= 0 && v >= 0 && u < w && v < h && label[v * w + u] !== id) return true;
   }
   return false;
 }

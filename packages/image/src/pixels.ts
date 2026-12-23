@@ -156,3 +156,21 @@ function edgeColor({ width: w, height: h, data }: Pixels): [number, number, numb
 function hex(rgb: number[]): string {
   return "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
+
+/** The same pixels as whole numbers, so that two can be compared in one step. */
+export function asWords({ data }: Pixels): Uint32Array {
+  // Four-byte numbers have to start at a multiple of four.
+  const d = data.byteOffset % 4 ? data.slice() : data;
+  return new Uint32Array(d.buffer, d.byteOffset, d.length >> 2);
+}
+
+/** Whether a pixel, not on the border, and the eight around it are all exactly the same. Most of a drawing is. */
+export function isPlain(words: Uint32Array, p: number, w: number): boolean {
+  const c = words[p]!;
+  return (
+    words[p - 1] === c && words[p + 1] === c &&
+    words[p - w] === c && words[p + w] === c &&
+    words[p - w - 1] === c && words[p - w + 1] === c &&
+    words[p + w - 1] === c && words[p + w + 1] === c
+  );
+}

@@ -1,4 +1,4 @@
-import type { Pixels } from "./pixels.js";
+import { asWords, isPlain, type Pixels } from "./pixels.js";
 
 /**
  * A picture split into areas that each have one color, or colors that change smoothly.
@@ -33,12 +33,20 @@ const REACH = 3;
  */
 function denoise(src: Pixels, limit = 14): Pixels {
   const { width: w, height: h, data: d } = src;
+  const words = asWords(src);
   const out = new Uint8ClampedArray(d.length);
   for (let y = 0; y < h; y++) {
     const y0 = Math.max(0, y - 1);
     const y1 = Math.min(h - 1, y + 1);
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
+      if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && isPlain(words, y * w + x, w)) {
+        out[i] = d[i]!;
+        out[i + 1] = d[i + 1]!;
+        out[i + 2] = d[i + 2]!;
+        out[i + 3] = d[i + 3]!;
+        continue;
+      }
       const x0 = Math.max(0, x - 1);
       const x1 = Math.min(w - 1, x + 1);
       let r = 0, g = 0, b = 0, a = 0, n = 0;
@@ -142,10 +150,15 @@ function split(picture: Pixels, minArea: number): Regions {
   };
 
   // Smooth areas: pixels that hardly differ from any neighbor, joined up.
+  const words = asWords(picture);
   const solid = new Uint8Array(total);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const p = y * w + x;
+      if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && isPlain(words, p, w)) {
+        solid[p] = 1;
+        continue;
+      }
       let smooth = true;
       for (let v = Math.max(0, y - 1); smooth && v <= Math.min(h - 1, y + 1); v++) {
         for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
@@ -167,13 +180,13 @@ function split(picture: Pixels, minArea: number): Regions {
   // Number them. Specks aren't areas of their own.
   const label = new Int32Array(total).fill(-1);
   const number = (min: number) => {
-    const size = new Map<number, number>();
-    for (let p = 0; p < total; p++) if (solid[p] && label[p]! < 0) size.set(find(p), (size.get(find(p)) ?? 0) + 1);
+    const size = new Int32Array(total);
+    for (let p = 0; p < total; p++) if (solid[p] && label[p]! < 0) size[find(p)]! += 1;
     const ids = new Map<number, number>();
     for (let p = 0; p < total; p++) {
       if (!solid[p] || label[p]! >= 0) continue;
       const root = find(p);
-      if (size.get(root)! < min) {
+      if (size[root]! < min) {
         solid[p] = 0;
         continue;
       }
@@ -190,24 +203,31 @@ function split(picture: Pixels, minArea: number): Regions {
   const other = new Int32Array(total).fill(-1);
   const share = new Float32Array(total).fill(1);
   const miss = new Float32Array(total);
+  // Only these ever change from here on, and in most pictures they're few.
+  const unsure: number[] = [];
+  for (let p = 0; p < total; p++) if (!solid[p]) unsure.push(p);
   for (let round = 0; ; round++) {
-    const seen = new Map<number, number>(); // region → its nearest solid pixel
-    for (let p = 0; p < total; p++) {
+    // The regions around a pixel, and the nearest solid pixel of each.
+    const seen: Around = { count: 0, id: [], at: [], away: [] };
+    for (const p of unsure) {
       if (solid[p]) continue;
       const x = p % w;
       const y = (p / w) | 0;
-      seen.clear();
-      const dist = new Map<number, number>();
+      seen.count = 0;
       for (let v = Math.max(0, y - REACH); v <= Math.min(h - 1, y + REACH); v++) {
         for (let u = Math.max(0, x - REACH); u <= Math.min(w - 1, x + REACH); u++) {
           const q = v * w + u;
           if (!solid[q]) continue;
           const away = (u - x) ** 2 + (v - y) ** 2;
           const id = label[q]!;
-          if (away < (dist.get(id) ?? Infinity)) {
-            dist.set(id, away);
-            seen.set(id, q);
-          }
+          let k = 0;
+          while (k < seen.count && seen.id[k] !== id) k++;
+          if (k === seen.count) {
+            seen.count++;
+            seen.id[k] = id;
+          } else if (away >= seen.away[k]!) continue;
+          seen.away[k] = away;
+          seen.at[k] = q;
         }
       }
       explain(d, p, seen, label, other, share, miss);
@@ -215,7 +235,7 @@ function split(picture: Pixels, minArea: number): Regions {
     if (round === 3) break;
     // The middle of each unexplained detail starts a new area.
     const fresh: number[] = [];
-    for (let p = 0; p < total; p++) {
+    for (const p of unsure) {
       if (solid[p] || miss[p]! <= UNMIXED) continue;
       const x = p % w;
       const y = (p / w) | 0;
@@ -251,26 +271,32 @@ function split(picture: Pixels, minArea: number): Regions {
   return tidy({ width: w, height: h, count, label, other, share, solid, rough: false }, d, minArea);
 }
 
+interface Around {
+  count: number;
+  id: number[];
+  at: number[];
+  away: number[];
+}
+
 /** Work out which region, or mix of two, a pixel is. */
-function explain(d: Uint8ClampedArray, p: number, seen: Map<number, number>, label: Int32Array, other: Int32Array, share: Float32Array, miss: Float32Array): void {
+function explain(d: Uint8ClampedArray, p: number, seen: Around, label: Int32Array, other: Int32Array, share: Float32Array, miss: Float32Array): void {
   const i = p * 4;
   let best = Infinity;
   label[p] = -1;
   other[p] = -1;
   share[p] = 1;
-  const around = [...seen];
-  for (const [id, q] of around) {
-    const j = q * 4;
+  for (let m = 0; m < seen.count; m++) {
+    const j = seen.at[m]! * 4;
     const off = Math.hypot(d[i]! - d[j]!, d[i + 1]! - d[j + 1]!, d[i + 2]! - d[j + 2]!, d[i + 3]! - d[j + 3]!);
     if (off < best) {
       best = off;
-      label[p] = id;
+      label[p] = seen.id[m]!;
     }
   }
-  for (let m = 0; m < around.length; m++) {
-    for (let n = m + 1; n < around.length; n++) {
-      const a = around[m]![1] * 4;
-      const b = around[n]![1] * 4;
+  for (let m = 0; m < seen.count; m++) {
+    for (let n = m + 1; n < seen.count; n++) {
+      const a = seen.at[m]! * 4;
+      const b = seen.at[n]! * 4;
       let dot = 0;
       let len = 0;
       for (let c = 0; c < 4; c++) {
@@ -286,8 +312,8 @@ function explain(d: Uint8ClampedArray, p: number, seen: Map<number, number>, lab
       // Being one plain color is the simpler explanation, so a mix has to beat it.
       if (off < best - 1) {
         best = off;
-        label[p] = around[t < 0.5 ? m : n]![0];
-        other[p] = around[t < 0.5 ? n : m]![0];
+        label[p] = seen.id[t < 0.5 ? m : n]!;
+        other[p] = seen.id[t < 0.5 ? n : m]!;
         share[p] = t < 0.5 ? 1 - t : t;
       }
     }
@@ -303,7 +329,11 @@ function fillGaps(label: Int32Array, w: number, h: number): void {
     const x = p % w;
     return [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w < total ? p + w : -1].filter((q) => q >= 0);
   };
-  for (let p = 0; p < total; p++) if (label[p]! >= 0 && near(p).some((q) => label[q]! < 0)) edge.push(p);
+  for (let p = 0; p < total; p++) {
+    if (label[p]! < 0) continue;
+    const x = p % w;
+    if ((x > 0 && label[p - 1]! < 0) || (x < w - 1 && label[p + 1]! < 0) || (p >= w && label[p - w]! < 0) || (p + w < total && label[p + w]! < 0)) edge.push(p);
+  }
   while (edge.length) {
     const next: number[] = [];
     for (const p of edge) {
@@ -321,6 +351,11 @@ function fillGaps(label: Int32Array, w: number, h: number): void {
 function tidy(r: Regions, d: Uint8ClampedArray, minArea: number): Regions {
   const { width: w, height: h, label, other, share, solid } = r;
   const total = w * h;
+  // A picture of a pixel or two has no areas, so all of it is one.
+  if (!r.count) {
+    label.fill(0);
+    return { ...r, count: 1 };
+  }
   const parent = Array.from({ length: r.count }, (_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
   const color = averageNear(label, solid, d, r.count, w, h);
@@ -329,6 +364,7 @@ function tidy(r: Regions, d: Uint8ClampedArray, minArea: number): Regions {
   // Regions whose colors agree all along the line where they meet are one.
   const border = new Map<number, [number, number]>();
   for (let p = 0; p < total; p++) {
+    if (label[p] === label[p + 1] && (p + w >= total || label[p] === label[p + w])) continue;
     for (const step of pairs) {
       if (step === 1 && p % w === w - 1) continue;
       const q = p + step;
@@ -347,8 +383,10 @@ function tidy(r: Regions, d: Uint8ClampedArray, minArea: number): Regions {
   }
 
   const area = new Float64Array(r.count);
-  for (let p = 0; p < total; p++) area[find(label[p]!)]! += 1;
+  const root = Int32Array.from(parent, (_, i) => find(i));
+  for (let p = 0; p < total; p++) area[root[label[p]!]!]! += 1;
   // A speck joins whatever surrounds it most.
+  const joined = new Uint8Array(r.count);
   const touching = new Map<number, Map<number, number>>();
   for (const [key, [n]] of border) {
     const a = find(Math.floor(key / r.count));
@@ -368,15 +406,16 @@ function tidy(r: Regions, d: Uint8ClampedArray, minArea: number): Regions {
     if (into === undefined) continue;
     parent[s] = into;
     area[into]! += area[s]!;
-    for (let p = 0; p < total; p++) if (solid[p] && label[p] === s) solid[p] = 0;
+    joined[s] = 1;
   }
+  for (let p = 0; p < total; p++) if (joined[label[p]!]) solid[p] = 0;
 
-  const ids = new Map<number, number>();
+  const ids = new Int32Array(r.count).fill(-1);
+  let count = 0;
   const id = (i: number) => {
     const root = find(i);
-    let n = ids.get(root);
-    if (n === undefined) ids.set(root, (n = ids.size));
-    return n;
+    if (ids[root]! < 0) ids[root] = count++;
+    return ids[root]!;
   };
   for (let p = 0; p < total; p++) {
     label[p] = id(label[p]!);
@@ -387,7 +426,7 @@ function tidy(r: Regions, d: Uint8ClampedArray, minArea: number): Regions {
       share[p] = 1;
     }
   }
-  return { ...r, count: ids.size };
+  return { ...r, count };
 }
 
 /** Compares the unmixed colors of two neighboring pixels' regions, close to where they meet. */
