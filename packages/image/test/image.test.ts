@@ -261,6 +261,31 @@ describe("splitPicture", () => {
     }
   });
 
+  it.each([
+    ["round", 52, 52, 16, 16],
+    ["oval", 80, 52, 30, 16],
+  ])("keeps the hole in a ring, %s", (_, rx, ry, holeX, holeY) => {
+    const oval = (a: number, b: number) => (x: number, y: number) => Math.hypot((x - 500) / a, (y - 500) / b) < 1;
+    const cream: Rgba = [250, 243, 224, 255];
+    const picture = soft(1000, 1000, cream, [{ inside: (x, y) => oval(rx, ry)(x, y) && !oval(holeX, holeY)(x, y), color: flat(20, 30, 60) }]);
+    const r = splitPicture(decodeImage(encodePng(picture)))!;
+    expect(r.parts).toHaveLength(2);
+    expect(r.svg).not.toContain("fill-rule"); // so loops wound the same way would fill the hole
+    const d = r.svg.match(new RegExp(`id="${r.parts[1]!.id}"[^>]* d="([^"]+)"`))![1]!;
+    // Two loops, each two halves of an ellipse: the outside counter-clockwise, like all outsides, the hole the other way.
+    const loops = d.match(/M[^Z]+Z/g)!.map((loop) => [...loop.matchAll(/A([\d.]+) ([\d.]+) 0 1 ([01])/g)].map((m) => m.slice(1).map(Number)));
+    const sizes = [[rx, ry, 0], [holeX, holeY, 1]] as const;
+    expect(loops).toHaveLength(2);
+    loops.sort((a, b) => b[0]![0]! - a[0]![0]!).forEach((halves, i) => {
+      expect(halves).toHaveLength(2);
+      for (const [a, b, sweep] of halves) {
+        expect(Math.abs(a! - sizes[i]![0])).toBeLessThan(0.5);
+        expect(Math.abs(b! - sizes[i]![1])).toBeLessThan(0.5);
+        expect(sweep).toBe(sizes[i]![2]);
+      }
+    });
+  });
+
   describe("keeps the ends of letter strokes sharp, also in a JPEG", () => {
     const INK = flat(13, 24, 41);
     const one = (inside: (x: number, y: number) => boolean) => {
