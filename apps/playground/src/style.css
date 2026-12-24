@@ -77,6 +77,12 @@ input[type="number"]::placeholder { color: var(--soft); }
   grid-template-areas: "stage panel" "timeline panel";
 }
 .stage { grid-area: stage; display: flex; flex-direction: column; min-height: 0; background: var(--stage); }
+/* Where your own logo goes. Shown until you add one. */
+.yours { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 14px var(--gutter) 0; padding: 10px 10px 10px 18px; border: 2px dashed var(--green); border-radius: 14px; background: var(--tint); }
+.yours b { font: 700 18px/1.3 var(--display); margin-right: 8px; }
+.yours span { color: var(--soft); font-size: 14px; white-space: nowrap; }
+.yours .can-tap { display: none; }
+#stage:fullscreen .yours { display: none; }
 .canvas { flex: 1; min-height: 0; padding: clamp(12px, 3vh, 36px) clamp(12px, 3vw, 44px); display: grid; place-items: center; overflow: hidden; }
 .frame { position: relative; border-radius: 6px; box-shadow: var(--shadow); cursor: pointer; }
 .frame[data-bg="checker"] { background: repeating-conic-gradient(#e3e6e1 0% 25%, #fff 0% 50%) 50% / 20px 20px; }
@@ -338,6 +344,9 @@ label > .dd { display: block; }
   .bar { top: 9px; bottom: 9px; }
 }
 @media (pointer: coarse) {
+  /* Fingers can't drop files. */
+  .yours .can-drop { display: none; }
+  .yours .can-tap { display: inline; }
   button, .dd-list [role="option"], .dd-list [role="menuitem"] { min-height: 44px; }
   button.icon { width: 44px; }
   .chips button, .suggest button, button.link { min-height: 40px; }
@@ -354,6 +363,9 @@ label > .dd { display: block; }
   .group.middle { justify-content: center; }
 }
 @media (max-width: 560px) {
+  .yours { margin-top: 10px; padding: 8px 8px 8px 14px; }
+  .yours b { display: block; margin: 0; font-size: 16px; }
+  .yours span { display: block; line-height: 1.3; }
   .brand span { display: none; }
   .top-controls { flex: 1; }
   .top-controls > .dd:first-of-type { flex: 1; }

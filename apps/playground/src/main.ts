@@ -154,6 +154,7 @@ function renderSummary() {
   $<HTMLButtonElement>("undo").disabled = undoStack.length === 0;
   $<HTMLButtonElement>("redo").disabled = redoStack.length === 0;
   syncExampleSelect();
+  $("yours").hidden = !EXAMPLES.some((e) => e.id === state.exampleId);
 }
 
 let noticeTimer: number | undefined;
@@ -299,6 +300,8 @@ menu(
   ],
   pictureOptions,
 );
+
+$("chooseFile").addEventListener("click", () => pickImage(false));
 
 let keepWhole = false;
 function pickImage(whole: boolean) {

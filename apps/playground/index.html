@@ -68,6 +68,11 @@
 
 <main class="app" id="app" data-tab="animate">
   <section class="stage" id="stage" aria-label="Preview">
+    <!-- Only while an example is open, so newcomers see where their own logo goes. -->
+    <div class="yours" id="yours" hidden>
+      <p><b class="can-drop">Drop your logo here</b><b class="can-tap">Try it with your logo</b> <span>PNG, JPG or SVG</span></p>
+      <button type="button" id="chooseFile" class="primary">Choose a file</button>
+    </div>
     <div class="canvas" id="canvas">
       <div class="frame" id="frame" data-bg="checker">
         <div id="player" class="player" role="img" aria-label="Animation preview"></div>
