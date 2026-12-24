@@ -1,6 +1,6 @@
 {
   "name": "@keyform/lottie",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Compile Keyform scenes to Lottie and .lottie files, and check what each player supports",
   "homepage": "https://adonishdi99-ops.github.io/keyform/",
   "keywords": ["lottie", "dotlottie", "animation", "motion-design"],

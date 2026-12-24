@@ -1,6 +1,6 @@
 {
   "name": "@keyform/renderer",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Render frames and contact sheets of Lottie animations",
   "homepage": "https://adonishdi99-ops.github.io/keyform/",
   "keywords": ["lottie", "render", "thorvg", "animation"],

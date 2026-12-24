@@ -1,6 +1,6 @@
 {
   "name": "@keyform/core",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "The Keyform scene format: schema, validation, easings, edits and motion presets",
   "homepage": "https://adonishdi99-ops.github.io/keyform/",
   "keywords": ["lottie", "animation", "motion-design"],

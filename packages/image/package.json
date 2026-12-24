@@ -1,6 +1,6 @@
 {
   "name": "@keyform/image",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Turn PNG and JPG pictures into Keyform scenes",
   "homepage": "https://adonishdi99-ops.github.io/keyform/",
   "keywords": ["png", "jpg", "png-to-svg", "png-to-lottie", "vectorize", "lottie", "logo-animation"],
