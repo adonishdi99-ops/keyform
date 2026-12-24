@@ -17,7 +17,7 @@ document.addEventListener("pointerdown", (e) => {
 });
 window.addEventListener("resize", () => (openPopup?.resized ? openPopup.resized() : openPopup?.close()));
 
-/** Show `list` under `button`, flipping up or aligning right when there isn't room, and never taller than fits. */
+/** Show `list` under `button`, flipping up or moving left when there isn't room, and never taller than fits. */
 function place(wrap: HTMLElement, list: HTMLElement) {
   list.style.left = "0";
   list.style.right = "auto";
@@ -27,8 +27,9 @@ function place(wrap: HTMLElement, list: HTMLElement) {
   const r = list.getBoundingClientRect();
   const w = wrap.getBoundingClientRect();
   if (r.right > window.innerWidth - 8) {
-    list.style.left = "auto";
-    list.style.right = "0";
+    // Line up with the button's right edge, unless that would push it off the left of a narrow screen.
+    const left = Math.max(8, Math.min(w.right, window.innerWidth - 8) - r.width);
+    list.style.left = `${left - w.left}px`;
   }
   // A panel that scrolls cuts off what sticks out of it.
   const panel = wrap.closest(".scroll")?.getBoundingClientRect();
