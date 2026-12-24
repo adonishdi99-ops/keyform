@@ -33,6 +33,9 @@ export interface ServerOptions {
   renderer?: FrameRenderer;
 }
 
+/** The path every tool for an existing scene takes. */
+const scenePath = z.string().describe(`An existing scene in the workspace, ending in ${SCENE_EXT}`);
+
 const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 const INSTRUCTIONS = `Keyform makes Lottie animations from scenes: readable JSON files ending in ${SCENE_EXT}.
@@ -101,8 +104,8 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "guide",
     {
       title: "Keyform guide",
-      description: "How to write Keyform scenes: the format, easings and tips. Call this once before writing a scene.",
-      annotations: { readOnlyHint: true },
+      description: "Get the Keyform manual: the scene format, easing names, every preset, and animation tips. Read it once before you write_scene or edit_scene; later calls return the same text. To see what is in an existing scene, use read_scene.",
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => text(guideText()),
   );
@@ -111,12 +114,12 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "write_scene",
     {
       title: "Write scene",
-      description: `Create or replace a scene file. The scene is checked first and only saved if valid. Path must end in ${SCENE_EXT}.`,
+      description: "Save a complete scene that you wrote yourself, as a new file or in place of the one at path, which is replaced without asking. The scene is checked first: if anything is wrong, nothing is saved and you get each problem with its location. To change part of a scene, use edit_scene. To start from a drawing or photo, use import_svg or import_image.",
       inputSchema: z.strictObject({
         path: z.string().describe(`File path inside the workspace, ending in ${SCENE_EXT}`),
         scene: z.record(z.string(), z.unknown()).describe("The full scene. See guide for the format."),
       }),
-      annotations: { destructiveHint: true, idempotentHint: true },
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     ({ path, scene }) =>
       withFiles(async () => {
@@ -132,7 +135,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     {
       title: "Import SVG",
       description:
-        "Turn an SVG (a logo, icon or illustration) into a new scene with one static layer per shape. Groups with an id become layers you can animate as a unit. Then add motion with apply_preset.",
+        "Turn an SVG (a logo, icon or illustration) into a new scene with one static layer per shape. Groups with an id become layers you can animate as a unit. Give exactly one of svg_path or svg_text. Fails if path already exists, unless overwrite is true. The reply lists the layers and anything that couldn't be imported exactly. Then add motion with apply_preset. For a PNG or JPG, use import_image.",
       inputSchema: z.strictObject({
         path: z.string().describe(`New scene path, ending in ${SCENE_EXT}`),
         svg_path: z.string().optional().describe("An .svg file inside the workspace"),
@@ -140,10 +143,10 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
         font_path: z.string().optional().describe("A .ttf, .otf or .woff file for the SVG's text. Default: Inter."),
         width: z.number().positive().max(4096).optional().describe("Scene width in pixels. Default: the SVG's width."),
         duration: z.number().positive().optional().describe("Seconds. Default 1; change it later with edit_scene."),
-        name: z.string().optional(),
+        name: z.string().optional().describe("A title for the animation, saved in the scene. It isn't drawn."),
         overwrite: z.boolean().optional().describe("Replace an existing scene at path. Default false."),
       }),
-      annotations: { destructiveHint: true },
+      annotations: { destructiveHint: true, openWorldHint: false },
     },
     ({ path, svg_path, svg_text, font_path, width, duration, name, overwrite }) =>
       withFiles(async () => {
@@ -164,7 +167,8 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
       description: [
         "Turn a PNG or JPG into a new scene. Logos, icons, illustrations and other designs are taken apart into separate parts you can animate one by one: plain colors and gradients become sharp vector shapes, richer areas (glass, texture) are cut out of the picture. At rest it looks like the original.",
         "Photos stay whole, as one layer to move, fade, pop or mask.",
-        "Then edit_scene with {\"op\":\"assemble\"} brings all parts in with a motion that suits each one. Look at it and fine-tune.",
+        "Returns the parts with their ids, and usually a picture of them. Fails if path already exists, unless overwrite is true. The original picture isn't changed.",
+        "Then edit_scene with {\"op\":\"assemble\"} brings all parts in with a motion that suits each one. Look at it and fine-tune. If you have the logo as an SVG, import_svg is more exact.",
       ].join("\n"),
       inputSchema: z.strictObject({
         path: z.string().describe(`New scene path, ending in ${SCENE_EXT}`),
@@ -175,10 +179,10 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
         width: z.number().positive().max(4096).optional().describe("Width to draw the picture at, in pixels. Default: its own, up to 640."),
         margin: z.number().min(0).max(1024).optional().describe("Empty, see-through space around the picture in pixels, so motion isn't cut off at the edges. Default: 8% of its longer side. Use 0 for a picture that should fill the frame. A design that's split with its background fills the frame by default."),
         duration: z.number().positive().optional().describe("Seconds. Default 1; change it later with edit_scene."),
-        name: z.string().optional(),
+        name: z.string().optional().describe("A title for the animation, saved in the scene. It isn't drawn."),
         overwrite: z.boolean().optional().describe("Replace an existing scene at path. Default false."),
       }),
-      annotations: { destructiveHint: true },
+      annotations: { destructiveHint: true, openWorldHint: false },
     },
     ({ path: target, image_path, split, parts, remove_background, width, margin, duration, name, overwrite }) =>
       withFiles(async () => {
@@ -242,9 +246,9 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "read_scene",
     {
       title: "Read scene",
-      description: "Read a scene file. Returns a summary and the full JSON.",
-      inputSchema: z.strictObject({ path: z.string() }),
-      annotations: { readOnlyHint: true },
+      description: "Get what is in a scene file: a one-line summary (size, length, layer ids) and the full JSON. Use it to look up layer ids and current values before edit_scene. Works on a scene with mistakes too, and lists them first. Pictures stored inside the scene are shortened. To see the scene, use render_frame.",
+      inputSchema: z.strictObject({ path: scenePath }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) =>
       withFiles(async () => {
@@ -261,7 +265,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     {
       title: "Edit scene",
       description: [
-        "Apply edits to a scene file, all or nothing. The result is checked and only saved if valid.",
+        "Change parts of an existing scene and keep the rest: add, update, move or remove layers, or animate the whole drawing. Edits run in order, all or nothing: if one fails or the result isn't valid, the file stays as it was. For one preset on some layers, apply_preset is simpler. To replace the whole scene, use write_scene.",
         "Operations (layers are addressed by id; patches merge objects, replace arrays and values, and null deletes):",
         '- {"op":"add_layer","layer":{...},"above":"id"|"below":"id"|"index":n}  (default: on top)',
         '- {"op":"update_layer","id":"circle","set":{"fill":{"color":"#f00"}}}',
@@ -272,10 +276,10 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
         '- {"op":"assemble"}  brings the whole drawing in part by part, choosing a motion for each. Optional: layers, start, duration.',
       ].join("\n"),
       inputSchema: z.strictObject({
-        path: z.string(),
-        ops: z.array(SceneOp).min(1),
+        path: scenePath,
+        ops: z.array(SceneOp).min(1).describe("The edits, applied in this order"),
       }),
-      annotations: { destructiveHint: true },
+      annotations: { destructiveHint: true, openWorldHint: false },
     },
     ({ path, ops }) =>
       withFiles(async () => {
@@ -292,13 +296,13 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     {
       title: "Apply preset",
       description: [
-        "Add a named motion to one or more layers, instead of writing keyframes by hand.",
+        "Add a named motion to one or more layers of an existing scene, instead of writing keyframes by hand. Saves the scene. Fails without changing it if a layer doesn't exist or the motion would run past the end of the scene. To bring in a whole drawing at once, use edit_scene with {\"op\":\"assemble\"}.",
         ...Object.entries(PRESETS).map(([name, p]) => `- ${name}: ${p.about}`),
         "Pass several layer ids with stagger to animate them one after another.",
         "Presets replace keyframes in their time window and keep the rest, so they can be combined (e.g. pop-in at 0s, pulse at 1s).",
       ].join("\n"),
-      inputSchema: PresetRequest.extend({ path: z.string() }),
-      annotations: { destructiveHint: true },
+      inputSchema: PresetRequest.extend({ path: scenePath, preset: PresetRequest.shape.preset.describe("Which motion to add; each is described above") }),
+      annotations: { destructiveHint: true, openWorldHint: false },
     },
     ({ path, ...request }) =>
       withFiles(async () => {
@@ -315,9 +319,9 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "validate_scene",
     {
       title: "Validate scene",
-      description: "Check a scene file without changing it.",
-      inputSchema: z.strictObject({ path: z.string() }),
-      annotations: { readOnlyHint: true },
+      description: "Check a scene file for mistakes, such as unknown fields, wrong values or missing layers, and list each with its location. Use it after a scene was edited by hand: write_scene, edit_scene and apply_preset already check before saving. It says nothing about how the scene looks (render_contact_sheet) or where it plays (check_compat).",
+      inputSchema: z.strictObject({ path: scenePath }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) =>
       withFiles(async () => {
@@ -327,7 +331,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
   );
 
   const renderStyle = {
-    width: z.number().int().min(16).max(2048).optional().describe("Width of each frame in pixels"),
+    width: z.number().int().min(16).max(2048).optional().describe("Width of each frame in pixels. Default: the scene's own, up to 400 for one frame and 180 in a contact sheet."),
     scale: z.number().min(0.25).max(4).optional().describe("Pixel density. Default 1."),
     background: z
       .union([z.enum(["checker", "none"]), Color])
@@ -339,13 +343,13 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "render_frame",
     {
       title: "Render frame",
-      description: "Render one moment of a scene as an image, exactly as the exported Lottie will look.",
+      description: "See one moment of a scene as a PNG image, drawn from the same Lottie that export_lottie writes. Use it to inspect details at a given time. To judge motion and timing, use render_contact_sheet; to find out which layer is which, render_parts. Saves no file.",
       inputSchema: z.strictObject({
-        path: z.string(),
-        time: z.number().min(0).describe("Seconds"),
+        path: scenePath,
+        time: z.number().min(0).describe("The moment to show, in seconds from the start"),
         ...renderStyle,
       }),
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path, time, ...style }) =>
       run(async () => {
@@ -360,9 +364,9 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "render_parts",
     {
       title: "Render parts",
-      description: "See which layer is which: a picture of every part up close with its id under it. Use it before animating a part someone describes (\"the needle\"), because ids alone don't tell.",
-      inputSchema: z.strictObject({ path: z.string() }),
-      annotations: { readOnlyHint: true },
+      description: "See which layer is which: a picture of every part up close with its id under it. Use it before animating a part someone describes (\"the needle\"), because ids alone don't tell. Shows each part's shape, not its motion or timing: for those, use render_contact_sheet. Saves no file.",
+      inputSchema: z.strictObject({ path: scenePath }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path }) => run(async () => drawParts(path, await ws.exclusive(() => loadValid(ws, path)))),
   );
@@ -371,16 +375,16 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "render_contact_sheet",
     {
       title: "Render contact sheet",
-      description: "Render evenly spaced frames of a scene in a labeled grid, to judge motion and timing at a glance.",
+      description: "See a scene's motion as one PNG image: evenly spaced frames in a grid, labeled with their times. Use it after every change to check timing, spacing and that nothing is cut off. Narrow from and to for a closer look at a fast part. For one moment in full size, use render_frame. Saves no file.",
       inputSchema: z.strictObject({
-        path: z.string(),
+        path: scenePath,
         count: z.number().int().min(1).max(24).optional().describe("Number of frames. Default 8."),
-        from: z.number().min(0).optional().describe("Start time in seconds"),
-        to: z.number().min(0).optional().describe("End time in seconds"),
+        from: z.number().min(0).optional().describe("Start time in seconds. Default 0."),
+        to: z.number().min(0).optional().describe("End time in seconds. Default: the end of the scene."),
         columns: z.number().int().min(1).max(8).optional().describe("Frames per row. Default 4."),
         ...renderStyle,
       }),
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path, count, from, to, columns, ...style }) =>
       run(async () => {
@@ -403,12 +407,12 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     {
       title: "Check compatibility",
       description:
-        "Check what won't play as designed on each Lottie player: web, iOS, Android, React Native and dotLottie. Works on a scene, or on any Lottie .json file. It inspects the file against what each player supports; it doesn't run them.",
+        "Check what won't play as designed on each Lottie player: web, iOS, Android, React Native and dotLottie. Works on a scene, or on any Lottie .json file. It inspects the file against what each player supports; it doesn't run them. Returns each problem with the players it affects. export_lottie includes the same check, so use this one before exporting, or for a Lottie made elsewhere.",
       inputSchema: z.strictObject({
         path: z.string().describe(`A ${SCENE_EXT} scene, or a Lottie .json file`),
         platforms: z.array(z.enum(PLATFORM_NAMES as [Platform, ...Platform[]])).min(1).optional().describe("Default: all"),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ path, platforms }) =>
       withFiles(async () => {
@@ -421,12 +425,12 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "export_lottie",
     {
       title: "Export Lottie",
-      description: "Compile a scene to a file that apps can play: Lottie JSON, or a smaller .lottie (dotLottie) if out ends in .lottie. Also reports anything that won't play as designed on web, iOS or Android.",
+      description: "Compile a scene to a file that apps can play: Lottie JSON, or a smaller .lottie (dotLottie) if out ends in .lottie. Also reports anything that won't play as designed on web, iOS or Android. An earlier Lottie at the output path is replaced; any other file there is left alone and you get an error. This is the last step: look at render_contact_sheet first.",
       inputSchema: z.strictObject({
-        path: z.string().describe("The scene file"),
+        path: scenePath,
         out: z.string().optional().describe(`Output path ending in .json or .lottie. Default: the scene path with ${SCENE_EXT} replaced by .lottie.json`),
       }),
-      annotations: { destructiveHint: true, idempotentHint: true },
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     ({ path, out }) =>
       withFiles(async () => {

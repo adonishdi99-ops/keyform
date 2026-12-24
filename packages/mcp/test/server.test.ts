@@ -56,6 +56,17 @@ describe("keyform MCP server", () => {
     expect(client.getInstructions()).toMatch(/render_contact_sheet/);
   });
 
+  // Directories such as Glama grade this, and agents pick tools by it.
+  it("explains every tool and every option", async () => {
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(tool.description, tool.name).toBeTruthy();
+      for (const [option, schema] of Object.entries(tool.inputSchema.properties ?? {})) {
+        expect((schema as { description?: string }).description, `${tool.name}.${option}`).toBeTruthy();
+      }
+    }
+  });
+
   it("serves the guide", async () => {
     const r = await call("guide");
     expect(textOf(r)).toMatch(/out-back/);
