@@ -158,6 +158,8 @@ Tools like After Effects were built for people with a mouse; today's AI integrat
 
 Early days: it works, and things will still change. Planned: text layers, launch videos made from a code repo, and an installable app. Ideas and bug reports are welcome in [issues](https://github.com/adonishdi99-ops/keyform/issues). How it's built, and why: [hand-off.md](hand-off.md) and [docs/BRAINSTORM.md](docs/BRAINSTORM.md).
 
+[![Keyform MCP server](https://mcprush.com/badge/keyform-mcp/card.svg)](https://mcprush.com/to/keyform-mcp?ref=badge)
+
 ## License
 
 MIT
