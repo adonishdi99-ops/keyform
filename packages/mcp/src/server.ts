@@ -164,12 +164,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "import_image",
     {
       title: "Import image",
-      description: [
-        "Turn a PNG or JPG into a new scene. Logos, icons, illustrations and other designs are taken apart into separate parts you can animate one by one: plain colors and gradients become sharp vector shapes, richer areas (glass, texture) are cut out of the picture. At rest it looks like the original.",
-        "Photos stay whole, as one layer to move, fade, pop or mask.",
-        "Returns the parts with their ids, and usually a picture of them. Fails if path already exists, unless overwrite is true. The original picture isn't changed.",
-        "Then edit_scene with {\"op\":\"assemble\"} brings all parts in with a motion that suits each one. Look at it and fine-tune. If you have the logo as an SVG, import_svg is more exact.",
-      ].join("\n"),
+      description: "Turn a PNG or JPG into a new scene. Logos, icons, illustrations and other designs are taken apart into separate parts you can animate one by one: plain colors and gradients become sharp vector shapes, richer areas (glass, texture) are cut out of the picture. At rest it looks like the original.\nPhotos stay whole, as one layer to move, fade, pop or mask.\nReturns the parts with their ids, and usually a picture of them. Fails if path already exists, unless overwrite is true. The original picture isn't changed.\nThen edit_scene with {\"op\":\"assemble\"} brings all parts in with a motion that suits each one. Look at it and fine-tune. If you have the logo as an SVG, import_svg is more exact.",
       inputSchema: z.strictObject({
         path: z.string().describe(`New scene path, ending in ${SCENE_EXT}`),
         image_path: z.string().describe("A .png or .jpg file inside the workspace"),
@@ -264,17 +259,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "edit_scene",
     {
       title: "Edit scene",
-      description: [
-        "Change parts of an existing scene and keep the rest: add, update, move or remove layers, or animate the whole drawing. Edits run in order, all or nothing: if one fails or the result isn't valid, the file stays as it was. For one preset on some layers, apply_preset is simpler. To replace the whole scene, use write_scene.",
-        "Operations (layers are addressed by id; patches merge objects, replace arrays and values, and null deletes):",
-        '- {"op":"add_layer","layer":{...},"above":"id"|"below":"id"|"index":n}  (default: on top)',
-        '- {"op":"update_layer","id":"circle","set":{"fill":{"color":"#f00"}}}',
-        '- {"op":"remove_layer","id":"circle"}',
-        '- {"op":"move_layer","id":"circle","above":"id"|"below":"id"|"index":n}',
-        '- {"op":"update_scene","set":{"duration":2}}',
-        '- {"op":"apply_preset","preset":"pop-in","layers":"circle","start":0.2}  (same fields as apply_preset)',
-        '- {"op":"assemble"}  brings the whole drawing in part by part, choosing a motion for each. Optional: layers, start, duration.',
-      ].join("\n"),
+      description: 'Change parts of an existing scene and keep the rest: add, update, move or remove layers, or animate the whole drawing. Edits run in order, all or nothing: if one fails or the result isn\'t valid, the file stays as it was. For one preset on some layers, apply_preset is simpler. To replace the whole scene, use write_scene.\nOperations (layers are addressed by id; patches merge objects, replace arrays and values, and null deletes):\n- {"op":"add_layer","layer":{...},"above":"id"|"below":"id"|"index":n}  (default: on top)\n- {"op":"update_layer","id":"circle","set":{"fill":{"color":"#f00"}}}\n- {"op":"remove_layer","id":"circle"}\n- {"op":"move_layer","id":"circle","above":"id"|"below":"id"|"index":n}\n- {"op":"update_scene","set":{"duration":2}}\n- {"op":"apply_preset","preset":"pop-in","layers":"circle","start":0.2}  (same fields as apply_preset)\n- {"op":"assemble"}  brings the whole drawing in part by part, choosing a motion for each. Optional: layers, start, duration.',
       inputSchema: z.strictObject({
         path: scenePath,
         ops: z.array(SceneOp).min(1).describe("The edits, applied in this order"),
@@ -295,12 +280,7 @@ export function createServer(opts: ServerOptions = {}): { server: McpServer; clo
     "apply_preset",
     {
       title: "Apply preset",
-      description: [
-        "Add a named motion to one or more layers of an existing scene, instead of writing keyframes by hand. Saves the scene. Fails without changing it if a layer doesn't exist or the motion would run past the end of the scene. To bring in a whole drawing at once, use edit_scene with {\"op\":\"assemble\"}.",
-        ...Object.entries(PRESETS).map(([name, p]) => `- ${name}: ${p.about}`),
-        "Pass several layer ids with stagger to animate them one after another.",
-        "Presets replace keyframes in their time window and keep the rest, so they can be combined (e.g. pop-in at 0s, pulse at 1s).",
-      ].join("\n"),
+      description: `Add a named motion to one or more layers of an existing scene, instead of writing keyframes by hand. Saves the scene. Fails without changing it if a layer doesn't exist or the motion would run past the end of the scene. To bring in a whole drawing at once, use edit_scene with {"op":"assemble"}.\n${Object.entries(PRESETS).map(([name, p]) => `- ${name}: ${p.about}`).join("\n")}\nPass several layer ids with stagger to animate them one after another.\nPresets replace keyframes in their time window and keep the rest, so they can be combined (e.g. pop-in at 0s, pulse at 1s).`,
       inputSchema: PresetRequest.extend({ path: scenePath, preset: PresetRequest.shape.preset.describe("Which motion to add; each is described above") }),
       annotations: { destructiveHint: true, openWorldHint: false },
     },
