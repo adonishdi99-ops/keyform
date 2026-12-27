@@ -36,3 +36,5 @@ Then ask for things like "make a bouncy green checkmark that draws itself in 600
 - Only reads and writes inside `KEYFORM_ROOT` (default: the folder it starts in).
 
 Frames are drawn by a native renderer on Linux, macOS and Windows. Elsewhere, Keyform uses the Google Chrome or Microsoft Edge you have installed.
+
+Built by [Adonis](https://adonisbuilds.vercel.app/).
