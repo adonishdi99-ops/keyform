@@ -37,4 +37,4 @@ Then ask for things like "make a bouncy green checkmark that draws itself in 600
 
 Frames are drawn by a native renderer on Linux, macOS and Windows. Elsewhere, Keyform uses the Google Chrome or Microsoft Edge you have installed.
 
-Built by [Adonis](https://adonisbuilds.vercel.app/).
+Built by [Adonis](https://adonisbuilds.cv/).
